@@ -35,13 +35,65 @@ export async function saveArtifact(artifact: SkillArtifact): Promise<void> {
 interface ConfluencePage {
   id: string;
   title: string;
+  spaceId?: string | number;
   body?: { storage?: { value?: string } };
   _links?: { base?: string; webui?: string };
 }
 
+interface ConfluenceSpace {
+  id?: string | number;
+  key?: string;
+  type?: string;
+  name?: string;
+}
+
+export interface PublishSpaceCandidate {
+  id: string;
+  key?: string;
+  type?: string;
+}
+
+function toSpaceCandidate(space: ConfluenceSpace): PublishSpaceCandidate | null {
+  if (space.id === undefined || space.id === null) return null;
+  return {
+    id: String(space.id),
+    ...(space.key ? { key: space.key } : {}),
+    ...(space.type ? { type: space.type } : {}),
+  };
+}
+
+/**
+ * Choose where a published skill page lands. An existing configured space wins;
+ * otherwise publish beside the source page, or into the first global space on a
+ * fresh site (with personal spaces only as a last resort).
+ */
+export function selectPublishSpace(input: {
+  configured?: PublishSpaceCandidate | null;
+  sourceSpaceId?: string | null;
+  available: PublishSpaceCandidate[];
+}): PublishSpaceCandidate | null {
+  if (input.configured?.id) return input.configured;
+  const spaces = input.available.filter((space) => Boolean(space.id));
+  if (input.sourceSpaceId) {
+    const sourceId = String(input.sourceSpaceId);
+    return spaces.find((space) => space.id === sourceId) ?? { id: sourceId };
+  }
+  return (
+    spaces.find(
+      (space) => space.type !== "personal" && !(space.key ?? "").startsWith("~"),
+    ) ??
+    spaces[0] ??
+    null
+  );
+}
+
+export function shouldRetryCreateWithoutParent(status: number, parentId: string): boolean {
+  return Boolean(parentId.trim()) && (status === 400 || status === 404);
+}
+
 export async function readConfluencePage(
   pageId: string,
-): Promise<{ title: string; text: string }> {
+): Promise<{ title: string; text: string; spaceId?: string }> {
   const response = await API.asApp().requestConfluence(
     route`/wiki/api/v2/pages/${pageId}?body-format=storage`,
   );
@@ -60,7 +112,13 @@ export async function readConfluencePage(
     );
   }
 
-  return { title: page.title || `Page ${pageId}`, text };
+  return {
+    title: page.title || `Page ${pageId}`,
+    text,
+    ...(page.spaceId !== undefined && page.spaceId !== null
+      ? { spaceId: String(page.spaceId) }
+      : {}),
+  };
 }
 
 /**
@@ -115,9 +173,9 @@ async function callCompose(input: {
   return (await response.json()) as RemoteComposeResponse;
 }
 
-async function resolveSpaceId(spaceKey: string): Promise<string> {
+async function findSpaceByKey(spaceKey: string): Promise<PublishSpaceCandidate | null> {
   const response = await API.asApp().requestConfluence(
-    route`/wiki/api/v2/spaces?keys=${spaceKey}`,
+    route`/wiki/api/v2/spaces?keys=${encodeURIComponent(spaceKey)}`,
   );
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -125,50 +183,106 @@ async function resolveSpaceId(spaceKey: string): Promise<string> {
       `Confluence space ${spaceKey} could not be resolved (HTTP ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`,
     );
   }
-  const spaces = (await response.json()) as {
-    results?: Array<{ id?: string | number; key?: string }>;
-  };
+  const spaces = (await response.json()) as { results?: ConfluenceSpace[] };
   const space = spaces.results?.find(
     (candidate) => !candidate.key || candidate.key.toUpperCase() === spaceKey.toUpperCase(),
   );
-  if (!space?.id) {
-    throw new Error(`Confluence space ${spaceKey} was not found on this site`);
+  return space ? toSpaceCandidate(space) : null;
+}
+
+async function listSpaces(): Promise<PublishSpaceCandidate[]> {
+  const response = await API.asApp().requestConfluence(
+    route`/wiki/api/v2/spaces?limit=250&status=current`,
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      `Confluence spaces could not be listed (HTTP ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`,
+    );
   }
-  return String(space.id);
+  const data = (await response.json()) as { results?: ConfluenceSpace[] };
+  return (data.results ?? [])
+    .map(toSpaceCandidate)
+    .filter((space): space is PublishSpaceCandidate => Boolean(space));
+}
+
+async function sourceSpaceIdFor(artifact: SkillArtifact): Promise<string | null> {
+  if (artifact.sourceSpaceId) return artifact.sourceSpaceId;
+  if (!artifact.pageId) return null;
+  const response = await API.asApp().requestConfluence(
+    route`/wiki/api/v2/pages/${artifact.pageId}`,
+  );
+  if (!response.ok) return null;
+  const page = (await response.json()) as ConfluencePage;
+  return page.spaceId !== undefined && page.spaceId !== null ? String(page.spaceId) : null;
+}
+
+async function resolvePublishSpace(
+  artifact: SkillArtifact,
+): Promise<{ spaceId: string; spaceKey: string }> {
+  const configuredKey = (process.env.SKILL_SPACE_KEY ?? "").trim();
+  const configured = configuredKey ? await findSpaceByKey(configuredKey) : null;
+  if (configured) {
+    return { spaceId: configured.id, spaceKey: configured.key ?? configuredKey };
+  }
+
+  // A clean site will not have the demo space, so publish beside the source
+  // page when possible. If the source page is gone, fall back to the first
+  // global space on the site (personal spaces only if nothing else exists).
+  const sourceSpaceId = await sourceSpaceIdFor(artifact);
+  if (sourceSpaceId) {
+    const selected = selectPublishSpace({ sourceSpaceId, available: [] });
+    if (selected) {
+      return { spaceId: selected.id, spaceKey: selected.key ?? "the source page's space" };
+    }
+  }
+  const available = await listSpaces();
+  const selected = selectPublishSpace({ sourceSpaceId: null, available });
+  if (!selected) {
+    throw new Error(
+      "No Confluence space is available for the skill library. Create a space or set SKILL_SPACE_KEY to an existing space.",
+    );
+  }
+  return { spaceId: selected.id, spaceKey: selected.key ?? selected.id };
 }
 
 async function createConfluencePage(
   artifact: SkillArtifact,
 ): Promise<{ id: string; url: string }> {
-  const spaceKey = (process.env.SKILL_SPACE_KEY ?? "").trim();
-  if (!spaceKey) {
-    throw new Error(
-      "SKILL_SPACE_KEY is not configured. Set it with `forge variables set SKILL_SPACE_KEY <space>`.",
-    );
-  }
+  const { spaceId, spaceKey } = await resolvePublishSpace(artifact);
   const parentId = (process.env.SKILL_LIBRARY_PAGE_ID ?? "").trim();
-  const spaceId = await resolveSpaceId(spaceKey);
+  const title = `Skill — ${artifact.title}`.slice(0, 250);
+  const storage = skillPageStorage(artifact);
 
   // Confluence's v1 `/rest/api/content` create endpoint now returns 410 Gone
   // for apps; page creation uses the v2 API, which takes a numeric spaceId.
-  const body: Record<string, unknown> = {
-    spaceId,
-    status: "current",
-    title: `Skill — ${artifact.title}`.slice(0, 250),
-    body: {
-      // Template-shaped page: metadata, one copyable SKILL.md block, adoption
-      // steps, then the readable body.
-      representation: "storage",
-      value: skillPageStorage(artifact),
-    },
+  const postPage = (effectiveParentId?: string) => {
+    const body: Record<string, unknown> = {
+      spaceId,
+      status: "current",
+      title,
+      body: {
+        // Template-shaped page: metadata, one copyable SKILL.md block, adoption
+        // steps, then the readable body.
+        representation: "storage",
+        value: storage,
+      },
+    };
+    if (effectiveParentId) body.parentId = effectiveParentId;
+    return API.asApp().requestConfluence(route`/wiki/api/v2/pages`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(body),
+    });
   };
-  if (parentId) body.parentId = parentId;
 
-  const response = await API.asApp().requestConfluence(route`/wiki/api/v2/pages`, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify(body),
-  });
+  let response = await postPage(parentId || undefined);
+  // SKILL_LIBRARY_PAGE_ID belongs to the demo site; on a fresh install that
+  // parent does not exist (or lives in another space). Retry at the space root
+  // rather than leaving a forged skill permanently unpublishable.
+  if (!response.ok && shouldRetryCreateWithoutParent(response.status, parentId)) {
+    response = await postPage();
+  }
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -261,6 +375,7 @@ export async function forgeArtifact(input: {
     sourceUrl: response.sourceUrl ?? input.sourceUrl ?? null,
     sourceTitle: page.title,
     pageId: input.pageId,
+    ...(page.spaceId ? { sourceSpaceId: page.spaceId } : {}),
     generatedAt: new Date().toISOString(),
   };
 
@@ -320,8 +435,4 @@ export async function recordArtifactOutcome(
   await commentOnIssue(issueKey, outcomeAdf(updated.outcome!, updated));
   await saveArtifact(updated);
   return updated;
-}
-
-export function spaceConfigured(): boolean {
-  return Boolean((process.env.SKILL_SPACE_KEY ?? "").trim());
 }

@@ -4,7 +4,7 @@ Paste a Confluence page and a target repository into the Jira issue panel. fondo
 
 ## Live Forge result (verified 21 Dec 2026)
 
-The Codegeist loop is live on a real Atlassian site, not a mock. On Jira issue CLSD-6 ("Test fondof forge loop"), with the fondof Forge app installed (`ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, production v3.0.0, `forge lint` clean):
+The Codegeist loop is live on a real Atlassian site, not a mock. On Jira issue CLSD-6 ("Test fondof forge loop"), with the fondof Forge app installed (`ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, production v3.1.0, `forge lint` clean):
 
 1. In the **Jira issue panel**, we pasted Confluence page *Logistics Bug Reporting Process* (ENGS space) and target repo `udirobert/fondof`, then clicked **Forge skill**.
 2. The app read the page with its own Confluence permissions, called the production Worker over **Forge Remote** (FIT/JWKS verified), and returned the fitted skill `013df6c2040b` (*Clear Bug Reporting with fondof*).
@@ -26,7 +26,7 @@ Codegeist 2026 has many strong Rovo Q&A assistants, context summaries, triage pa
 - **Context is transformed, not just retrieved.** fondof reads a team's documented practice, extracts the reusable ideas, and adapts them to the repository's stack and conventions rather than returning a generic summary.
 - **The artifact lives where the team works.** Publish writes an adoption-ready page into the Confluence skill library and comments the link on the Jira issue. The outcome of applying the skill is recorded on the issue and stored against the artifact.
 - **One implementation across three agent surfaces.** The Jira panel, the three Rovo actions, and the `rovo:mcp` tools all share the same implementation in `src/lib/flow.ts`; the bundled Rovo skill and agent are bound to those actions, so the agent surface cannot drift from the panel.
-- **Evidence over assertion.** Three live runs, a FIT/JWKS-verified Forge Remote call to a production Worker, and 278 passing tests.
+- **Evidence over assertion.** Three live runs on the demo site, a clean-site install and full loop on a fresh Atlassian site, a live Rovo agent action invocation, a FIT/JWKS-verified Forge Remote call to a production Worker, and 286 passing tests.
 
 ## Inspiration
 
@@ -49,11 +49,11 @@ This is the "build with context, ship with confidence" loop: **Confluence suppli
 
 ## How we built it
 
-- **Forge app** (`packages/atlassian-forge`, app id `ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, nodejs22.x): Jira issue panel + `action` modules + `rovo:mcp` + bundled `rovo:skill`/`rovo:agent`, deployed to production and development (**v3.0.0**, `forge lint` clean; `app.rovo` committed with tag `fondof`). Remote declared with `operations: [compute, storage]`, `inScopeEUD: false` for PINNED data residency; the remote route verifies the Forge Invocation Token against Atlassian's JWKS and checks `FONDOF_FORGE_APP_ID`.
-- **Confluence writeback** uses the v2 REST API: the app resolves `SKILL_SPACE_KEY` to a numeric space id (`read:space:confluence`) and creates the skill page with `POST /wiki/api/v2/pages` (`write:page:confluence`), then comments the page link on the Jira issue with ADF.
+- **Forge app** (`packages/atlassian-forge`, app id `ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, nodejs22.x): Jira issue panel + `action` modules + `rovo:mcp` + bundled `rovo:skill`/`rovo:agent`, deployed to production and development (**v3.1.0**, `forge lint` clean; `app.rovo` committed with tag `fondof`). Remote declared with `operations: [compute, storage]`, `inScopeEUD: false` for PINNED data residency; the remote route verifies the Forge Invocation Token against Atlassian's JWKS and checks `FONDOF_FORGE_APP_ID`.
+- **Confluence writeback** uses the v2 REST API: the app resolves an optional `SKILL_SPACE_KEY` to a numeric space id (`read:space:confluence`); if the key is unset or missing on a fresh site it falls back to the source page's space, then the first usable site space. It creates the skill page with `POST /wiki/api/v2/pages` (`write:page:confluence`), retries at the space root if an optional parent page id is invalid, then comments the page link on the Jira issue with ADF.
 - **fondof service:** Cloudflare Worker + Hono (`fondof-api.trustfall.workers.dev`, v35aa6981, `status: ok`) with Durable Objects, KV, Workers AI for LLM + embeddings; Firecrawl/Readability + YouTube transcripts for ingestion; Exa for semantic search of the public skill pool.
 - **Web app:** Next.js 16 + Tailwind + Framer Motion on Netlify (`fondof.netlify.app`), with the WebMCP provider registering the three agent tools and the `/.well-known/webmcp` manifest + `Permissions-Policy` for discovery.
-- **Provenance:** optional SkillPool on Monad testnet (contestable quality scores); MIT-licensed monorepo (pnpm workspaces: web, api, core, cli, contracts, shared, atlassian-forge), **278 passing tests** (36 files).
+- **Provenance:** optional SkillPool on Monad testnet (contestable quality scores); MIT-licensed monorepo (pnpm workspaces: web, api, core, cli, contracts, shared, atlassian-forge), **286 passing tests** (37 files).
 
 ## Try it / verify
 
@@ -65,15 +65,16 @@ This is the "build with context, ship with confidence" loop: **Confluence suppli
 
 ### Judge test path (about 2 minutes)
 
-1. Install the app from the submission's installation link (Jira + Confluence; no credentials or personal data required) and open any Jira issue. Open the **fondof** issue panel.
+1. Install the app from the submission's installation link (Jira + Confluence; no credentials or personal data required) and open any Jira issue. On a fresh issue, click **View app actions** / **Add app** → **fondof** once to add the panel, then open it.
 2. Paste a Confluence page URL that holds a team practice (a runbook, incident lesson, bug-reporting or testing standard) and a target repository in `owner/name` form, then click **Forge skill**. Expected: a fitted `SKILL.md` appears with its title, `Fitted to <repo>`, a skill hash, and the source title.
-3. Click **Publish to Confluence + link issue**. Expected: a `Skill — <title>` page is created in the Confluence skill library and a link comment is posted on the Jira issue. Optionally enter what applying the skill changed and click **Record outcome**; the outcome comment appears on the issue and is stored against the artifact.
+3. Click **Publish to Confluence + link issue**. Expected: a `Skill — <title>` page is created in the source page's space (or the configured skill library) and a link comment is posted on the Jira issue. Optionally enter what applying the skill changed and click **Record outcome**; the outcome comment appears on the issue and is stored against the artifact.
 4. **Bonus evidence (Best Agents):** the manifest `app.rovo` block (tag `fondof`) declares `rovo:agent` *fondof skill builder*, `rovo:skill` *fondof-confluence-skill* depending on the three reusable `action` modules (`forge-skill`, `publish-skill`, `record-outcome`), and `rovo:mcp` *fondof skills* exposing those three tools to Rovo Studio agents and (once a site admin enables external exposure) MCP clients.
-5. **Honest limits:** Forge function calls have a 25-second timeout; a slow first Forge attempt can return a timeout message and a retry usually completes in about 5 seconds. Runtime-forged skills are Confluence pages and MCP tools, not dynamically registered bundled Rovo skills.
+5. **Honest limits:** Forge function calls have a 25-second timeout; a slow first Forge attempt can return a timeout message and a retry usually completes in about 5 seconds. Runtime-forged skills are Confluence pages and MCP tools, not dynamically registered bundled Rovo skills. Rovo `forge-skill` is proven live; Rovo `publish-skill` and `record-outcome` are proven through the panel, not yet through a Rovo agent.
 
 ### Live evidence and demo
 
 - **Atlassian run evidence (21 Dec 2026):** Jira issue `CLSD-6` on `one-atlas-z5t5j.atlassian.net` — three live runs: ENGS `2523148` → skill `013df6c2040b` → ENGS page `4194306`; ENGS `2523162` → skill `67da15b7f469` → ENGS page `4227074`; ENGS `2523156` → skill `0858a6c59e19` → ENGS page `4259842`. Screenshots are in the gallery and `docs/codegeist-assets/`; ledger in `docs/codegeist-2026.md`.
+- **Clean-site and live Rovo evidence (21 Dec 2026):** fresh Jira + Confluence site `papasworkspace-25857694.atlassian.net` completed Forge → Publish (SD page `950274`) → Record outcome on KAN-2 in 6.0s / 2.4s / 1.2s. On the demo site, the installed Rovo agent *fondof skill builder* invoked `forge-skill` on fresh issue CLSD-8 and returned *Bug Reporting for Fondof*, then paused for publish approval (not approved). Screenshots: `12-clean-site-verified.png`, `13-rovo-live-agent.png`.
 - **Demo video (95s, public, narrated judge film):** https://youtu.be/Nfxx7p2YvE4 — built from real captures of the live Jira/Confluence run on 21 Dec 2026: paste the e-Trace page and repo → Forge skill → *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`) → publish ENGS page `4259842` and link CLSD-6 → record outcome; then the published Confluence skill page, the three-run proof, and the Rovo/Forge surfaces.
 
 ## Challenges we ran into
@@ -90,7 +91,7 @@ This is the "build with context, ship with confidence" loop: **Confluence suppli
 - A live Forge app — Jira issue panel plus a Rovo agent, bundled skill, three reusable actions and MCP tools — verified end-to-end on a real site: Confluence source → repo-fitted skill → published Confluence skill page → linked Jira issue → recorded outcome. Three live runs from three different source pages produced three distinct fitted skills.
 - FIT/JWKS-verified Forge Remote call into a production Cloudflare Worker.
 - A live WebMCP implementation (three tools, manifest, permissions policy) so any agentic browser can use the same capabilities with zero setup.
-- Open source (MIT), 278 passing tests, public skill pool with shareable `/s/{hash}` pages.
+- Open source (MIT), 286 passing tests (37 files), public skill pool with shareable `/s/{hash}` pages.
 
 ## What's next
 

@@ -21,10 +21,13 @@ decision gates, fixture plan, and submission checklist live in
 The Forge app itself is in [`packages/atlassian-forge/`](packages/atlassian-forge):
 a Jira issue panel that turns a Confluence page into a repository-fitted skill,
 writes it back to a Confluence skill library, links it on the issue, and records
-the outcome. It is deployed to **production (v3.0.0)** at
+the outcome. It is deployed to **production (v3.1.0)** at
 `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, installed on the
-demo site, and verified end-to-end on 2026-12-21 (forge → publish → outcome,
-with screenshots and the 95s narrated judge film in [`docs/codegeist-assets/`](docs/codegeist-assets)).
+demo site and a clean judge site, and verified end-to-end on 2026-12-21
+(forge → publish → outcome on both, plus a live Rovo agent `forge-skill`
+invocation; fresh issues need **View app actions** / **Add app** → **fondof**
+once to add the panel, with screenshots and the 95s narrated judge film in
+[`docs/codegeist-assets/`](docs/codegeist-assets)).
 Demo video (95s narrated judge film): https://youtu.be/Nfxx7p2YvE4. Setup, design notes, and honest
 limits are in [`docs/forge-app.md`](docs/forge-app.md).
 

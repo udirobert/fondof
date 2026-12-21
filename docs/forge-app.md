@@ -7,9 +7,10 @@ what applying it changed. The same
 flow is exposed as three Rovo actions — available to Rovo agents and as MCP
 tools — so an agent can run it without opening the panel.
 
-**State:** registered and deployed to **production and development** (v3.0.0)
+**State:** registered and deployed to **production and development** (v3.1.0)
 — `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, `forge lint`
-clean — and installed in Jira + Confluence on `one-atlas-z5t5j.atlassian.net`.
+clean — and installed in Jira + Confluence on `one-atlas-z5t5j.atlassian.net`
+and on the clean judge site `papasworkspace-25857694.atlassian.net`.
 Distribution is set to "Sharing with anyone" for the judge install link.
 
 Verified end-to-end on 2026-12-21 on CLSD-6:
@@ -24,7 +25,9 @@ Verified end-to-end on 2026-12-21 on CLSD-6:
 
 A second live run on the same issue used *Dashloop Synchronization Architecture* (ENGS 2523162) and produced a materially different skill — *Real-Time Synchronization with WebSockets and CRDTs* (`67da15b7f469`) — published as ENGS page 4227074 with its own recorded outcome. A third live run on 21 Dec 2026, shown in the narrated judge film, used *e-Trace Bug Reporting Process* (ENGS 2523156) and produced *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`), published as ENGS page 4259842 with its outcome recorded. Three different source pages produced three distinct fitted skills.
 
-Screenshots of all three live runs are in [`codegeist-assets/`](codegeist-assets/), and the 95-second narrated judge film is at https://youtu.be/Nfxx7p2YvE4 (also saved as `codegeist-assets/fondof-codegeist-demo.mp4`).
+A **clean-site judge run** on 21 Dec 2026 on `papasworkspace-25857694.atlassian.net` (Jira + Confluence installed through the signed Devpost link) proved a fresh site works without demo configuration. On fresh issue KAN-2, using Confluence page 917505 (SD space, *Incident Review Practice (Clean-Site Test)*) and repo `udirobert/fondof`: **Forge skill** finished in 6.0s and returned *Failing Regression Test First* (`6faef35bf34c`); **Publish to Confluence + link issue** finished in 2.4s and created SD page 950274 with a link comment on KAN-2; **Record outcome** finished in 1.2s and posted the outcome comment. That run exposed the hard-coded ENGS space failing on a fresh site; v3.1.0 makes `SKILL_SPACE_KEY` and `SKILL_LIBRARY_PAGE_ID` optional overrides, falls back to the source page's space (then the first usable site space), and retries at the space root when a configured parent page is invalid. Screenshot: `codegeist-assets/12-clean-site-verified.png`.
+
+Screenshots of the three CLSD-6 runs and the clean-site run are in [`codegeist-assets/`](codegeist-assets/), and the 95-second narrated judge film is at https://youtu.be/Nfxx7p2YvE4 (also saved as `codegeist-assets/fondof-codegeist-demo.mp4`).
 The Worker route `POST /api/atlassian/compose` is deployed and live.
 
 ## What it does
@@ -75,12 +78,10 @@ them available to custom agents in Rovo Studio and — once an admin enables
 external exposure for this app — to MCP clients such as Claude or Cursor at
 `https://mcp.atlassian.com/forge/<appId>`.
 
-`app.rovo` metadata is **staged but commented out**. Atlassian requires it for
-`rovo:mcp` apps from 2027-01-05, but the schema shipped with `@forge/cli` 16.1.0
-(`@forge/manifest` 13.10.0 — the version the CLI pins and deploy validates with)
-rejects it as an additional property today, so committing it would block the
-deploy this week. Uncomment the block once `pnpm lint:manifest` accepts it; the
-tag (≤ 8 chars) is what prefixes skill names.
+`app.rovo` metadata (`tag: fondof`) ships in the manifest. CLI 16.2.0 accepts it
+and `forge lint` passes; the offline `pnpm lint:manifest` check pinned here
+(`@forge/manifest` 13.10.0) still reports it as an additional property, so the
+real CLI is authoritative for deploy.
 
 **Ids are resolved, not assumed.** Rovo passes declared inputs at the top level
 plus a deterministic `context` object. `src/lib/actions-args.ts` prefers a valid
@@ -102,6 +103,18 @@ the Rovo chat panel, the `/ai` tools, and Jira/Confluence automation.
 This is the honest shape of the bonus surface: the skill is app code that ships
 with the deploy. A skill forged at runtime stays a Confluence page, because Rovo
 bundles skills at deploy time — a tenant-generated artifact cannot become one.
+
+**Live Rovo invocation (21 Dec 2026).** On `one-atlas-z5t5j`, the installed
+`fondof skill builder` agent appeared in Rovo's Recommended agents on a fresh
+issue CLSD-8. Selecting it started a session titled *Forge repository skill from
+Confluence knowledge*, which proposed the `forge-skill` action with ENGS page
+2523148, repo `udirobert/fondof`, and issue `CLSD-8`. After **Confirm selected**,
+Rovo displayed *Invoking tool: Forge a skill from a Confluence page*, returned
+the forged skill *Bug Reporting for Fondof*, and asked for approval before
+publishing. Publishing was not approved for this run, so the live proof covers
+agent discovery and `forge-skill` invocation/return; `publish-skill` and
+`record-outcome` remain proven through the panel, not yet through Rovo.
+Screenshot: `codegeist-assets/13-rovo-live-agent.png`.
 
 Two honest constraints:
 
@@ -139,10 +152,15 @@ npx @forge/cli register <app-name> --non-interactive \
   -s <developer-space-id> -y     # forge developer-spaces list
 ```
 
-### 2. Configure where skills land
+### 2. Configure where skills land (optional)
+
+No variables are required. By default publishing uses the source page's space,
+then the first usable non-personal space on the site. Set these only to pin a
+different skill library or parent page; a missing space or invalid parent page is
+ignored so a fresh install can still publish.
 
 ```bash
-npx @forge/cli variables set SKILL_SPACE_KEY ENG              # Confluence space key
+npx @forge/cli variables set SKILL_SPACE_KEY ENG              # optional override
 npx @forge/cli variables set SKILL_LIBRARY_PAGE_ID 123456789  # optional parent page id
 ```
 
@@ -157,7 +175,7 @@ The install link is what judges use. Jira is the required product; Confluence is
 optional, so install into a site that has both to exercise the full loop.
 
 Both `npx @forge/cli deploy -e production` and `-e development` have succeeded
-here (v3.0.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
+here (v3.1.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
 and `forge install --upgrade` for each product on an existing site.
 
 ### What a real `forge deploy` catches that the offline check does not
@@ -198,10 +216,12 @@ correct behavior, not a bug.
    standard, and an architecture decision. Different pages must produce
    materially different skills.
 2. Create a Jira issue describing real work in a public sample repository.
-3. Open the issue → **fondof** panel → paste the source page URL, type the
-   target repo as `owner/name`, click **Forge skill**.
+3. On a fresh issue, if the panel is not already shown, click **View app
+   actions** (or **Add app**) → **fondof** once to add it. Paste the source page
+   URL, type the target repo as `owner/name`, click **Forge skill**.
 4. Click **Publish to Confluence + link issue** — a skill page appears in the
-   configured space and the issue gets a comment linking it.
+   source page's space (or the configured `SKILL_SPACE_KEY`) and the issue gets a
+   comment linking it.
 5. Apply the skill, then record what changed in the panel. The outcome is
    commented on the issue and stored against it.
 
@@ -219,6 +239,10 @@ Pure logic only — no Atlassian calls are faked.
   resolution: input vs context precedence, issue keys extracted from browse
   URLs, the page the user is viewing, refusal to invent ids, and bounded
   markdown returned to an LLM.
+- `packages/atlassian-forge/src/lib/flow.test.ts` — publish destination
+  fallback: configured space wins, missing configured space publishes beside the
+  source page, fresh-site fallback skips personal spaces first, and an invalid
+  parent page retries at the space root.
 - `packages/atlassian-forge/src/lib/skill-page.test.ts` — the adoption template:
   valid skill-name derivation (including non-Latin fallback), deterministic
   frontmatter, stripping the generator preamble so no duplicate frontmatter is
@@ -236,12 +260,16 @@ pnpm vitest run packages/api/src/lib/atlassian-fit.test.ts packages/atlassian-fo
 
 ## Known limits
 
-- **Judge install path is live.** Distribution is "Sharing with anyone", the
-  install link is in the Devpost entry, and Jira + Confluence install was
-  verified through it on `one-atlas-z5t5j`; a second clean-site install remains
-  the last optional check.
-- **Rovo actions are unit-tested at the argument layer, not invoked end-to-end by
-  a real Rovo agent.** The panel path is the one proven live above.
+- **Judge install path is live on two sites.** Distribution is "Sharing with
+  anyone", the install link is in the Devpost entry, and Jira + Confluence
+  install was verified through it on both `one-atlas-z5t5j` and
+  `papasworkspace-25857694`; the clean-site panel loop completed on KAN-2.
+  A fresh issue needs **View app actions** / **Add app** → **fondof** once before
+  the panel appears.
+- **Rovo `forge-skill` is live; Rovo publish/outcome are not yet approved live.**
+  The installed agent invoked `forge-skill` and returned a skill on CLSD-8, then
+  stopped for approval before publishing. `publish-skill` and `record-outcome`
+  are proven through the Jira panel, not yet through a Rovo agent.
 - **A Forge function call has a 25s remote timeout.** The first forge attempt can
   occasionally hit the Worker's LLM latency and return a timeout message; a
   retry succeeded in ~5s and published normally.
@@ -253,16 +281,13 @@ pnpm vitest run packages/api/src/lib/atlassian-fit.test.ts packages/atlassian-fo
   published page is never rewritten, so create a new issue to compare skills.
 - **Markdown renders as plain text** in the panel. The real artifact is the
   Confluence page, where headings, lists, and code are preserved.
-- **The Rovo actions are unit-tested at the argument layer, not end-to-end.**
-  Nothing here has been invoked by a real Rovo agent, because that needs a
-  registered and installed app. Treat action callability as unproven until the
-  demo records it.
 - **`rovo:mcp` is Preview.** Tools work with custom Rovo Studio agents; external
   MCP clients additionally need an admin to enable exposure for this app.
 - **`forge lint` needs a registered app.** It resolves the app id over the
   network, so it cannot check the placeholder manifest. Use
-  `pnpm --filter @fondof/atlassian-forge lint:manifest` — the same Atlassian
-  validators, offline — before registering, and `forge lint` after.
+  `pnpm --filter @fondof/atlassian-forge lint:manifest` for the offline schema
+  check, and `forge lint` after registering; the offline package rejects the
+  committed `app.rovo` block even though CLI 16.2.0 accepts it.
 - **`app.rovo` is committed.** CLI 16.2.0 accepts the block (`tag: fondof`), and
   lint/deploy pass with it, so the app remains valid for the 2027-01-05 Rovo
   requirement.

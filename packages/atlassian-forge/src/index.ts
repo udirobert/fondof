@@ -27,7 +27,6 @@ import {
   parsePageInput,
   publishArtifact,
   recordArtifactOutcome,
-  spaceConfigured,
 } from "./lib/flow";
 
 function requireIssueKey(payload: { issueKey?: unknown }): string {
@@ -44,7 +43,7 @@ const resolver = new Resolver();
 resolver.define("load", async (req) => {
   const issueKey = requireIssueKey(req.payload as { issueKey?: unknown });
   const artifact = await loadArtifact(issueKey);
-  return { artifact, skillSpaceConfigured: spaceConfigured() };
+  return { artifact };
 });
 
 /** Read the page, forge the skill, persist it. No public publish. */

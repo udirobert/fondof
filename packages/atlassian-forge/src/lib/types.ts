@@ -9,6 +9,8 @@ export interface SkillArtifact {
   sourceUrl: string | null;
   sourceTitle: string;
   pageId: string;
+  /** Confluence space of the source page, used as the publish fallback. */
+  sourceSpaceId?: string;
   generatedAt: string;
   /** Set once the artifact has been written back into Confluence. */
   publishedPageId?: string;

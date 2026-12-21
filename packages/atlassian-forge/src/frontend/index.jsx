@@ -32,14 +32,12 @@ const App = () => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [outcome, setOutcome] = useState("");
-  const [spaceConfigured, setSpaceConfigured] = useState(true);
 
   useEffect(() => {
     if (!issueKey) return;
     invoke("load", { issueKey })
       .then((result) => {
         if (result?.artifact) setArtifact(result.artifact);
-        if (result && result.skillSpaceConfigured === false) setSpaceConfigured(false);
       })
       .catch(() => {
         // An empty panel is the right failure mode on first open.
@@ -159,9 +157,6 @@ const App = () => {
             ) : (
               <Text>
                 This skill is saved on the issue but not yet written to Confluence.
-                {spaceConfigured
-                  ? ""
-                  : " SKILL_SPACE_KEY is not configured, so publishing will fail until it is set."}
               </Text>
             )}
 
