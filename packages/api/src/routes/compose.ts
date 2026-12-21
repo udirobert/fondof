@@ -409,7 +409,7 @@ composeRoute.post("/compose", rateLimit("compose"), async (c) => {
   }
 });
 
-interface IdeaLike {
+export interface IdeaLike {
   title: string;
   description: string;
   domain?: string[];
@@ -417,7 +417,7 @@ interface IdeaLike {
   patternType?: string;
 }
 
-function rankIdeasForRepo<T extends IdeaLike>(
+export function rankIdeasForRepo<T extends IdeaLike>(
   ideas: T[],
   repo?: { frameworks?: string[]; languages?: string[] },
 ): T[] {

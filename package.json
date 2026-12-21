@@ -7,7 +7,7 @@
   "scripts": {
     "build": "pnpm -r --filter=!@fondof/contracts build",
     "clean": "pnpm -r clean",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @fondof/shared --filter @fondof/core build && pnpm -r typecheck",
     "test": "vitest run",
     "lint": "pnpm --filter @fondof/web lint",
     "prepare": "husky"

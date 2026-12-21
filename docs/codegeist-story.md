@@ -1,0 +1,99 @@
+**fondof turns team practices written in Confluence into a repo-fitted agent skill — then closes the loop in Jira and Confluence.**
+
+Paste a Confluence page and a target repository into the Jira issue panel. fondof forges a copyable `SKILL.md` fitted to that repository's stack and conventions, publishes an adoption-ready skill page into the Confluence skill library, links it on the Jira issue, and records what applying the skill changed. The same flow is available to Rovo agents and MCP clients through three reusable actions.
+
+## Live Forge result (verified 21 Dec 2026)
+
+The Codegeist loop is live on a real Atlassian site, not a mock. On Jira issue CLSD-6 ("Test fondof forge loop"), with the fondof Forge app installed (`ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, production v3.0.0, `forge lint` clean):
+
+1. In the **Jira issue panel**, we pasted Confluence page *Logistics Bug Reporting Process* (ENGS space) and target repo `udirobert/fondof`, then clicked **Forge skill**.
+2. The app read the page with its own Confluence permissions, called the production Worker over **Forge Remote** (FIT/JWKS verified), and returned the fitted skill `013df6c2040b` (*Clear Bug Reporting with fondof*).
+3. **Publish to Confluence + link issue** created [Skill — Clear Bug Reporting with fondof](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4194306/Skill+Clear+Bug+Reporting+with+fondof) in the ENGS skill library and commented the link on CLSD-6.
+4. **Record outcome** posted the outcome comment on the issue and stored it against the artifact.
+
+Two more live runs on the same issue confirmed that different sources produce materially different fitted skills:
+
+- *Dashloop Synchronization Architecture* (ENGS 2523162) → skill `67da15b7f469` (*Real-Time Synchronization with WebSockets and CRDTs*) → [ENGS page 4227074](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4227074/Skill+Real-Time+Synchronization+with+WebSockets+and+CRDTs) → linked on CLSD-6 → outcome recorded.
+- *e-Trace Bug Reporting Process* (ENGS 2523156), captured live in the demo video → skill `0858a6c59e19` (*Reproducible Bug Reporting for Fondof*) → [ENGS page 4259842](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4259842/Skill+Reproducible+Bug+Reporting+for+Fondof) → linked on CLSD-6 → outcome recorded.
+
+**Three different Confluence pages produced three different repo-fitted skills.** Screenshots and the recording are in `docs/codegeist-assets/`; the verification ledger is in `docs/codegeist-2026.md`.
+
+## What makes fondof different
+
+Codegeist 2026 has many strong Rovo Q&A assistants, context summaries, triage panels and decision-drift checkers. Most of them answer a question in chat or flag a conflict. **fondof produces a durable artifact and closes the loop around it:**
+
+- **Not chat output — a shipped skill.** The result is a reviewable, copyable `SKILL.md` fitted to a named repository, with provenance back to the source page and Jira issue. It can be copied into any agent that reads the Agent Skills format.
+- **Context is transformed, not just retrieved.** fondof reads a team's documented practice, extracts the reusable ideas, and adapts them to the repository's stack and conventions rather than returning a generic summary.
+- **The artifact lives where the team works.** Publish writes an adoption-ready page into the Confluence skill library and comments the link on the Jira issue. The outcome of applying the skill is recorded on the issue and stored against the artifact.
+- **One implementation across three agent surfaces.** The Jira panel, the three Rovo actions, and the `rovo:mcp` tools all share the same implementation in `src/lib/flow.ts`; the bundled Rovo skill and agent are bound to those actions, so the agent surface cannot drift from the panel.
+- **Evidence over assertion.** Three live runs, a FIT/JWKS-verified Forge Remote call to a production Worker, and 278 passing tests.
+
+## Inspiration
+
+Teams already write down how they work — runbooks, postmortems, architecture decisions, coding standards, incident lessons — and they live in Confluence. Work lives in Jira; code lives in Bitbucket. But when an agent starts working on an issue, none of that knowledge reliably reaches it. Copying a page into a prompt is manual, lossy, and impossible to govern. The knowledge exists; the operational handoff to agents is missing.
+
+fondof closes that loop: it turns Atlassian-held knowledge into a **repository-fitted agent skill**, attached to the real work item, with the outcome recorded back on the issue.
+
+## What it does (the Codegeist loop)
+
+1. A **Confluence page** holds a team practice (incident lesson, runbook, standard).
+2. A **Jira issue** describes the work and the target repository.
+3. The fondof **Forge app** (Jira issue panel, or a Rovo action / MCP tool) reads the page and issue context.
+4. The app calls the fondof service over **Forge Remote** (FIT-verified with Atlassian's JWKS) — `POST /api/atlassian/compose` extracts the reusable ideas and fits them to the target repo's stack, conventions, and paths.
+5. The app writes the result back into Atlassian: a **Confluence skill-library page** with the copyable `SKILL.md`, and a **Jira issue comment** linking source page → skill → repo → work item.
+6. On the agent side, the same flow is exposed as **three reusable Rovo actions** (`forge-skill`, `publish-skill`, `record-outcome`) also served as **MCP tools via `rovo:mcp`**, with a bundled `rovo:skill` and `rovo:agent`. The web app (`fondof.netlify.app`) additionally exposes `search_skills` / `get_skill` / `compose_skill` as WebMCP tools with a live `/.well-known/webmcp` manifest.
+
+## Why this fits Codegeist
+
+This is the "build with context, ship with confidence" loop: **Confluence supplies knowledge, Jira supplies work, Rovo/MCP supplies the agent surface**, and the Forge app ties them together with linked artifacts (source page, work item, generated skill, outcome all connected on the issue). The output is not a generic prompt — it is fitted to a real repository, published into the team's knowledge base, attached to real work, and followed by an outcome.
+
+## How we built it
+
+- **Forge app** (`packages/atlassian-forge`, app id `ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, nodejs22.x): Jira issue panel + `action` modules + `rovo:mcp` + bundled `rovo:skill`/`rovo:agent`, deployed to production and development (**v3.0.0**, `forge lint` clean; `app.rovo` committed with tag `fondof`). Remote declared with `operations: [compute, storage]`, `inScopeEUD: false` for PINNED data residency; the remote route verifies the Forge Invocation Token against Atlassian's JWKS and checks `FONDOF_FORGE_APP_ID`.
+- **Confluence writeback** uses the v2 REST API: the app resolves `SKILL_SPACE_KEY` to a numeric space id (`read:space:confluence`) and creates the skill page with `POST /wiki/api/v2/pages` (`write:page:confluence`), then comments the page link on the Jira issue with ADF.
+- **fondof service:** Cloudflare Worker + Hono (`fondof-api.trustfall.workers.dev`, v35aa6981, `status: ok`) with Durable Objects, KV, Workers AI for LLM + embeddings; Firecrawl/Readability + YouTube transcripts for ingestion; Exa for semantic search of the public skill pool.
+- **Web app:** Next.js 16 + Tailwind + Framer Motion on Netlify (`fondof.netlify.app`), with the WebMCP provider registering the three agent tools and the `/.well-known/webmcp` manifest + `Permissions-Policy` for discovery.
+- **Provenance:** optional SkillPool on Monad testnet (contestable quality scores); MIT-licensed monorepo (pnpm workspaces: web, api, core, cli, contracts, shared, atlassian-forge), **278 passing tests** (36 files).
+
+## Try it / verify
+
+- **Forge app install link:** provided in the submission form (Distribution: "Sharing with anyone"; installs into Jira and Confluence). Source: https://github.com/udirobert/fondof (`packages/atlassian-forge`).
+- **Live web app** (10 free forges/month, no sign-in): https://fondof.netlify.app
+- **API:** https://fondof-api.trustfall.workers.dev
+- **WebMCP manifest (live):** https://fondof.netlify.app/.well-known/webmcp
+- **Example public skill fitted to this repo:** https://fondof.netlify.app/s/0xf6b9ad56832dbf200f5444bad4ecb43bcaee7b19f6aa26b9e5eab81922515657
+
+### Judge test path (about 2 minutes)
+
+1. Install the app from the submission's installation link (Jira + Confluence; no credentials or personal data required) and open any Jira issue. Open the **fondof** issue panel.
+2. Paste a Confluence page URL that holds a team practice (a runbook, incident lesson, bug-reporting or testing standard) and a target repository in `owner/name` form, then click **Forge skill**. Expected: a fitted `SKILL.md` appears with its title, `Fitted to <repo>`, a skill hash, and the source title.
+3. Click **Publish to Confluence + link issue**. Expected: a `Skill — <title>` page is created in the Confluence skill library and a link comment is posted on the Jira issue. Optionally enter what applying the skill changed and click **Record outcome**; the outcome comment appears on the issue and is stored against the artifact.
+4. **Bonus evidence (Best Agents):** the manifest `app.rovo` block (tag `fondof`) declares `rovo:agent` *fondof skill builder*, `rovo:skill` *fondof-confluence-skill* depending on the three reusable `action` modules (`forge-skill`, `publish-skill`, `record-outcome`), and `rovo:mcp` *fondof skills* exposing those three tools to Rovo Studio agents and (once a site admin enables external exposure) MCP clients.
+5. **Honest limits:** Forge function calls have a 25-second timeout; a slow first Forge attempt can return a timeout message and a retry usually completes in about 5 seconds. Runtime-forged skills are Confluence pages and MCP tools, not dynamically registered bundled Rovo skills.
+
+### Live evidence and demo
+
+- **Atlassian run evidence (21 Dec 2026):** Jira issue `CLSD-6` on `one-atlas-z5t5j.atlassian.net` — three live runs: ENGS `2523148` → skill `013df6c2040b` → ENGS page `4194306`; ENGS `2523162` → skill `67da15b7f469` → ENGS page `4227074`; ENGS `2523156` → skill `0858a6c59e19` → ENGS page `4259842`. Screenshots are in the gallery and `docs/codegeist-assets/`; ledger in `docs/codegeist-2026.md`.
+- **Demo video (63s, public, live screen capture):** https://youtu.be/9Wfwj8cXiSs — recorded live in Jira/Confluence on 21 Dec 2026: paste the e-Trace page and repo → Forge skill → *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`) → publish ENGS page `4259842` and link CLSD-6 → record outcome; then the published Confluence skill page.
+
+## Challenges we ran into
+
+- **Trust between Forge and the Worker:** the remote route verifies FIT tokens via Atlassian's JWKS rather than a shared secret; without `FONDOF_FORGE_APP_ID` it rejects everything.
+- **Blank Jira panel:** the UI Kit panel mounted nothing until we added the missing `ForgeReconciler.render(<App />)` call and pinned React 18.3.1 to match `@forge/react`'s reconciler (a React 19 copy in the bundle crashed the render).
+- **Confluence v1 create is gone for apps:** `POST /wiki/rest/api/content` returned HTTP 410 Gone; migrated publishing to `POST /wiki/api/v2/pages` with space-id lookup, added `write:page:confluence` + `read:space:confluence`, and upgraded both Jira and Confluence installations.
+- **Data residency:** keeping the app PINNED-eligible required declaring remote `operations: [compute, storage]` and keeping generated skills private to the tenant.
+- **Honest Rovo claims:** a generated skill cannot become a bundled `rovo:skill` at runtime — the app ships a static action/agent surface, and runtime artifacts are Confluence pages/MCP tools.
+- **Multi-source composition** across up to four sources with dedup, merging, and structured `source_failures` instead of silent swallows.
+
+## Accomplishments that we're proud of
+
+- A live Forge app — Jira issue panel plus a Rovo agent, bundled skill, three reusable actions and MCP tools — verified end-to-end on a real site: Confluence source → repo-fitted skill → published Confluence skill page → linked Jira issue → recorded outcome. Three live runs from three different source pages produced three distinct fitted skills.
+- FIT/JWKS-verified Forge Remote call into a production Cloudflare Worker.
+- A live WebMCP implementation (three tools, manifest, permissions policy) so any agentic browser can use the same capabilities with zero setup.
+- Open source (MIT), 278 passing tests, public skill pool with shareable `/s/{hash}` pages.
+
+## What's next
+
+- Teamwork Graph ingestion so source page → skill → issue → outcome becomes queryable organizational memory.
+- Marketplace listing of the Forge app.
+- Creator analytics and outcome verification (PRs, repo deltas) tied to SkillPool scores.

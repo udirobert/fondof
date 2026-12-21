@@ -613,6 +613,118 @@ export async function runIngestPipeline(
   return result;
 }
 
+/**
+ * Bounds for caller-supplied document text (Confluence pages and other
+ * bring-your-own-content sources). Shared with the Atlassian route so the
+ * limits cannot drift between entry points.
+ */
+export const MIN_DOCUMENT_CHARS = 200;
+export const MAX_DOCUMENT_CHARS = 200_000;
+
+/**
+ * Extract from text the caller already has — no URL fetch, no SSRF surface.
+ * Used by the Atlassian app, which reads a private Confluence page itself and
+ * posts only the flattened text here.
+ */
+export async function runDocumentPipeline(
+  doc: { title: string; text: string; sourceUrl?: string },
+  env: Env,
+  emit: Emit,
+): Promise<IngestResult> {
+  const text = doc.text.trim();
+  if (text.length < MIN_DOCUMENT_CHARS) {
+    throw new Error(
+      `Document is too short (${text.length} chars); at least ${MIN_DOCUMENT_CHARS} are needed`,
+    );
+  }
+  const clipped = text.slice(0, MAX_DOCUMENT_CHARS);
+  const sourceHash = await sha256Hex(clipped);
+  const sourceUrl = doc.sourceUrl?.trim() || `document://${sourceHash.slice(0, 16)}`;
+  const title = doc.title.trim().slice(0, 120) || "Shared document";
+  const cacheKey = `doc:v1:${sourceHash}`;
+
+  const cached = await cacheGetJson<IngestResult>(cacheKey);
+  if (cached?.ideas?.length) {
+    await replayCachedIngest(cached, emit);
+    return {
+      ...cached,
+      cacheHit: true,
+      providers: ["cache", ...(cached.providers ?? [])],
+      existingSkills: [],
+    };
+  }
+
+  emit({ type: "kind", contentType: "text", fondObject: "the page" });
+  emit({ type: "meta", title });
+  emit({ type: "sourceText", text: clipped, contentType: "text" });
+  emit({ type: "phase", phase: "extract", label: "Pulling discrete ideas…" });
+
+  const llmResponse = await chat(
+    env.AI,
+    EXTRACT_SYSTEM,
+    `Extract all actionable technical ideas from this content. Respond with ONLY a JSON array:\n\n${clipped.slice(0, 12000)}`,
+    env,
+  );
+
+  const responseStr =
+    typeof llmResponse === "string" ? llmResponse : JSON.stringify(llmResponse);
+  const ideas = parseIdeas(responseStr, sourceUrl, sourceHash);
+
+  emit({ type: "phase", phase: "embed", label: "Settling shards…" });
+  if (ideas.length > 0) {
+    const embeddings = await embed(
+      env.AI,
+      ideas.map((i) => `${i.title}: ${i.description}`),
+    );
+    ideas.forEach((idea, i) => {
+      idea.embedding = compactEmbedding(embeddings[i] ?? []);
+    });
+  }
+  for (const idea of ideas) emit({ type: "idea", idea });
+
+  const providers: IngestProvider[] = ["workers-ai"];
+  const value: IngestValue = {
+    providers,
+    extractProvider: "workers-ai",
+    cacheHit: false,
+    sourceHash,
+    textLength: clipped.length,
+    ideaCount: ideas.length,
+    deferred: ["exa", "forge", "publish"],
+  };
+  emit({ type: "value", value });
+  emit({
+    type: "done",
+    sourceHash,
+    contentType: "text",
+    title,
+    textLength: clipped.length,
+    ideaCount: ideas.length,
+    cacheHit: false,
+    providers,
+  });
+
+  const result: IngestResult = {
+    contentType: "text",
+    sourceHash,
+    title,
+    ideas,
+    textLength: clipped.length,
+    text: clipped,
+    sourceUrl,
+    existingSkills: [],
+    cacheHit: false,
+    providers,
+    extractProvider: "workers-ai",
+  };
+
+  if (ideas.length > 0) {
+    await cachePutJson(cacheKey, result, 60 * 60 * 24 * 7);
+  }
+
+  return result;
+}
+
 export const ingestRoute = new Hono<{ Bindings: Env }>();
 
 /**

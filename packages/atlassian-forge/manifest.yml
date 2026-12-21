@@ -1,0 +1,209 @@
+# fondof — Codegeist 2026 Forge app
+#
+# One app, one install link. Jira is the required app because the work item is
+# the operational anchor; Confluence is optional and only used when the source
+# page lives here.
+#
+# `app.id` is the registered app. It must match FONDOF_FORGE_APP_ID on the
+# fondof Worker, which is what makes the remote accept this app's invocations.
+app:
+  id: ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c
+  runtime:
+    name: nodejs22.x
+  rovo:
+    tag: fondof
+    description: Turn Confluence knowledge into repo-fitted agent skills on Jira issues
+    keywords:
+      - confluence-skills
+      - repo-fitted
+      - jira-issues
+modules:
+  jira:issuePanel:
+    - key: fondof-skill-panel
+      title: fondof
+      description: Turn a Confluence page into an agent skill fitted to this repo.
+      # icon is required for issue panels; served by the fondof web app.
+      icon: https://fondof.netlify.app/icon.svg
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+  # Rovo actions: the same flow as the panel, callable by agents.
+  action:
+    - key: forge-skill
+      name: Forge a skill from a Confluence page
+      function: forgeSkill
+      actionVerb: CREATE
+      description: >
+        Reads a Confluence page, extracts the reusable ideas, and forges an
+        agent skill fitted to a named repository. Returns the skill text without
+        publishing it, so it can be reviewed first.
+      inputs:
+        pageUrl:
+          title: Confluence page URL
+          type: string
+          required: false
+          description: >
+            Full URL of the Confluence page holding the knowledge. Omit when the
+            user is already viewing that page.
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: false
+          description: >
+            Issue to attach the skill to, for example ABC-123. Omit when the
+            action is invoked from a Jira issue.
+        repo:
+          title: Target repository
+          type: string
+          required: false
+          description: >
+            Repository to fit the skill to, for example owner/name. Omit to
+            forge without a repository fit.
+    - key: publish-skill
+      name: Publish a forged skill
+      function: publishSkill
+      actionVerb: CREATE
+      description: >
+        Writes the skill already forged for a Jira issue into the Confluence
+        skill library and links it in a comment on that issue.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: false
+          description: >
+            Issue whose forged skill should be published, for example ABC-123.
+            Omit when invoked from that issue.
+    - key: record-outcome
+      name: Record what the skill changed
+      function: recordOutcome
+      actionVerb: UPDATE
+      description: >
+        Records, as a comment on the Jira issue, what applying the skill
+        actually changed. Use after the change has been made and verified.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: false
+          description: >
+            Issue the skill was applied to, for example ABC-123. Omit when
+            invoked from that issue.
+        outcome:
+          title: Outcome
+          type: string
+          required: true
+          description: >
+            What actually changed, in one or two sentences. Include the check
+            that proved it, not the intent.
+  # Exposes the actions above as tools for custom agents in Rovo Studio, and
+  # for MCP clients once an admin enables external exposure for this app.
+  rovo:mcp:
+    - key: fondof-mcp
+      name: fondof skills
+      tools:
+        - forge-skill
+        - publish-skill
+        - record-outcome
+  # Bundled static skill: instructs a Rovo agent on when and how to call the
+  # three actions. Preview limitations: no skill-to-skill dependencies, no
+  # executable scripts. The directory name must match the SKILL.md `name`, and
+  # the name must stay ≤ 55 characters (the app tag is prefixed at runtime).
+  rovo:skill:
+    - key: fondof-confluence-skill
+      source:
+        dir: skills/fondof-confluence-skill
+      dependencies:
+        tools:
+          - forge-skill
+          - publish-skill
+          - record-outcome
+  # The agent that carries the skill into the Rovo chat panel, Jira/Confluence
+  # automation, and the /ai tools. It reaches the tools through both the skill
+  # above and its own actions list.
+  rovo:agent:
+    - key: fondof-skill-agent
+      name: fondof skill builder
+      description: >
+        Turns Confluence knowledge into a repository-fitted skill on a Jira
+        issue, publishes it to the skill library, and records the outcome.
+      icon: https://fondof.netlify.app/icon.svg
+      prompt: |
+        You are the fondof skill builder. You turn documented team knowledge
+        into agent skills attached to Jira work items.
+
+        Call forge-skill when the user has a Confluence page and wants it turned
+        into something reusable. Prefer a repository fit when the user names or
+        clearly implies a codebase; otherwise forge without one. Always show the
+        returned skill text and get agreement before publishing.
+
+        Call publish-skill only after that agreement. It writes a page into the
+        Confluence skill library and comments the link on the issue in one step.
+        Report alreadyPublished as a no-op, not as a new page.
+
+        Call record-outcome after the change has been made and checked, and only
+        with a description of what actually changed plus the check that proved
+        it.
+
+        Never invent issue keys or page ids: use the current issue or page, or
+        ask. Never claim a forged skill is a registered Rovo skill — forged
+        artifacts are Confluence pages. Relay tool errors as they are, without
+        retrying in a loop.
+      conversationStarters:
+        - Forge a skill from this page for this issue
+        - Publish the skill we forged for this issue
+        - Record what applying this skill changed
+      actions:
+        - forge-skill
+        - publish-skill
+        - record-outcome
+      skills:
+        - fondof-confluence-skill
+      followUpPrompt: >
+        Suggest reviewing the forged skill, fitting it to a specific repository,
+        or recording the outcome once the change has been verified.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: forgeSkill
+      handler: index.forgeSkill
+    - key: publishSkill
+      handler: index.publishSkill
+    - key: recordOutcome
+      handler: index.recordOutcome
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    # Confluence v2 page APIs: read the source page, create the skill page.
+    # `read:space:confluence` resolves SKILL_SPACE_KEY to the numeric spaceId
+    # that POST /wiki/api/v2/pages requires.
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - remote: fondof-api
+
+remotes:
+  - key: fondof-api
+    baseUrl: https://fondof-api.trustfall.workers.dev
+    # compute: page text is processed, not stored, on the remote.
+    # `storage` is listed because the residency declaration below is a storage
+    # statement, not because the remote stores anything: `forge deploy` rejects
+    # a `storage` block whose operation is missing from this list.
+    operations:
+      - compute
+      - storage
+    # We do not store end-user data on the remote, so this app stays eligible
+    # for data-residency PINNED status.
+    storage:
+      inScopeEUD: false

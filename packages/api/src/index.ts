@@ -14,6 +14,7 @@ import { billingRoute } from "./routes/billing.js";
 import { githubPublishRoute } from "./routes/github-publish.js";
 import { sourcesRoute } from "./routes/sources.js";
 import { relayerRoute } from "./routes/relayer.js";
+import { atlassianRoute } from "./routes/atlassian.js";
 
 export interface Env {
   AI: Ai;
@@ -46,6 +47,11 @@ export interface Env {
    * so the KV/DO state never contains reversible IP addresses.
    */
   FORGE_ANON_SALT?: string;
+  /**
+   * Forge app id allowed to call /api/atlassian/*. Set this to the id in the
+   * Forge app's manifest; without it those routes reject every request.
+   */
+  FONDOF_FORGE_APP_ID?: string;
 }
 
 const app = new Hono<{ Bindings: Env }>();
@@ -201,6 +207,7 @@ app.route("/api", billingRoute);
 app.route("/api", githubPublishRoute);
 app.route("/api", sourcesRoute);
 app.route("/api", relayerRoute);
+app.route("/api", atlassianRoute);
 
 export { FondofCoordinator } from "./durable/coordinator.js";
 export default app;

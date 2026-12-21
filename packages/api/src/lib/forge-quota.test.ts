@@ -149,7 +149,8 @@ describe("forge quota", () => {
     expect(body.period).toBe("month");
     expect(body.unlock).toEqual(["sign_in", "share", "pro"]);
     expect(body.login_url).toMatch(/fondof\.netlify\.app/);
-    expect(String(body.error)).toMatch(/3\/month/);
+    // The advertised allowance is the constant, not a copy-pasted number.
+    expect(String(body.error)).toContain(`Forge quota exceeded (${FREE_FORGE_LIMIT}/month, plan=anonymous)`);
     expect(String(body.error)).toMatch(/fondof login/);
   });
 

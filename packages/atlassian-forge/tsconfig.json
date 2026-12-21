@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    // No `noEmit` here: `forge deploy` bundles with ts-loader, which fails with
+    // "TypeScript emitted no output" if the project forbids emit. The
+    // `typecheck` script passes `--noEmit` on the command line instead.
+    "allowJs": true,
+    "types": ["node"]
+  },
+  // The UI Kit panel is JSX and must be in the project: `forge lint` runs ESLint
+  // with this tsconfig as `parserOptions.project`, and errors out on any file it
+  // cannot resolve — which blocks `forge deploy`.
+  "include": ["src/**/*.ts", "src/frontend/**/*.jsx"],
+  "exclude": ["node_modules"]
+}

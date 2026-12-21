@@ -11,6 +11,23 @@ fondof turns what developers learn — or need — into **agent skills fitted to
 | **Public repo** | [https://github.com/udirobert/fondof](https://github.com/udirobert/fondof) |
 | **License** | MIT |
 
+## Codegeist 2026 adaptation
+
+fondof is an active dual-track candidate for Codegeist 2026 alongside Ostryn. The
+Forge/Atlassian adaptation plan, Rovo-skill boundary, parallel-build schedule,
+decision gates, fixture plan, and submission checklist live in
+[`docs/codegeist-2026.md`](docs/codegeist-2026.md).
+
+The Forge app itself is in [`packages/atlassian-forge/`](packages/atlassian-forge):
+a Jira issue panel that turns a Confluence page into a repository-fitted skill,
+writes it back to a Confluence skill library, links it on the issue, and records
+the outcome. It is deployed to **production (v3.0.0)** at
+`ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, installed on the
+demo site, and verified end-to-end on 2026-12-21 (forge → publish → outcome,
+with screenshots and the narrated demo in [`docs/codegeist-assets/`](docs/codegeist-assets)).
+Demo video (63s live screen capture): https://youtu.be/9Wfwj8cXiSs. Setup, design notes, and honest
+limits are in [`docs/forge-app.md`](docs/forge-app.md).
+
 ## Try it now
 
 Open [https://fondof.netlify.app](https://fondof.netlify.app). No install needed.
@@ -74,6 +91,7 @@ packages/
 
 ## Documentation
 
+- [Codegeist 2026 adaptation plan](docs/codegeist-2026.md)
 - [WebMCP submission & testing](docs/webmcp-submission.md)
 - [Demo video script](docs/demo-video.md)
 - [Architecture, auth & security](docs/architecture.md)
