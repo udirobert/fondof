@@ -114,4 +114,10 @@ describe("decodeEntities", () => {
   it("leaves unknown entities alone", () => {
     expect(decodeEntities("&nosuchentity;")).toBe("&nosuchentity;");
   });
+
+  it("leaves out-of-range numeric entities alone instead of throwing", () => {
+    expect(decodeEntities("&#99999999; &#x110000; &#xD800; &amp;")).toBe(
+      "&#99999999; &#x110000; &#xD800; &",
+    );
+  });
 });

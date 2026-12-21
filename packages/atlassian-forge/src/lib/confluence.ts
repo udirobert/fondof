@@ -73,16 +73,23 @@ const NAMED_ENTITIES: Record<string, string> = {
   rdquo: "\u201d",
 };
 
+function decodeCodePoint(code: number, fallback: string): string {
+  const valid =
+    Number.isInteger(code) &&
+    code >= 0 &&
+    code <= 0x10ffff &&
+    !(code >= 0xd800 && code <= 0xdfff);
+  return valid ? String.fromCodePoint(code) : fallback;
+}
+
 /** Decode the entities Confluence actually emits, without a DOM dependency. */
 export function decodeEntities(input: string): string {
   return input.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, entity: string) => {
     if (entity.startsWith("#x") || entity.startsWith("#X")) {
-      const code = Number.parseInt(entity.slice(2), 16);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+      return decodeCodePoint(Number.parseInt(entity.slice(2), 16), whole);
     }
     if (entity.startsWith("#")) {
-      const code = Number.parseInt(entity.slice(1), 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+      return decodeCodePoint(Number.parseInt(entity.slice(1), 10), whole);
     }
     return NAMED_ENTITIES[entity.toLowerCase()] ?? whole;
   });
