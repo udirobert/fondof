@@ -19,15 +19,17 @@ decision gates, fixture plan, and submission checklist live in
 [`docs/codegeist-2026.md`](docs/codegeist-2026.md).
 
 The Forge app itself is in [`packages/atlassian-forge/`](packages/atlassian-forge):
-a Jira issue panel that turns a Confluence page into a repository-fitted skill,
-writes it back to a Confluence skill library, links it on the issue, and records
-the outcome. It is deployed to **production (v3.1.0)** at
+a guided Jira issue panel that turns a Confluence page into a repository-fitted
+skill, writes it back to a Confluence skill library, links it on the issue, and
+records the outcome as an operator-reported receipt with optional evidence link
+and proof line. It is deployed to **production (v3.3.0)** at
 `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, installed on the
 demo site and a clean judge site, and verified end-to-end on 2026-12-21
-(forge → publish → operator-reported outcome receipt on both, plus the live Rovo
-agent completing forge → publish → outcome on CLSD-8; fresh issues need
-**View app actions** / **Add app** → **fondof** once to add the panel, with
-screenshots and the 95s narrated judge film in
+(forge → publish → evidence-backed outcome receipt on both, the live Rovo loop
+on CLSD-8, and a worked application on CLSD-9 → merged PR #1 with a real
+red→green test proof; fresh issues need **View app actions** / **Add app** →
+**fondof** once to add the panel, with screenshots including
+`15-worked-pr-receipt.png` and the 95s narrated judge film in
 [`docs/codegeist-assets/`](docs/codegeist-assets)).
 Demo video (95s narrated judge film): https://youtu.be/Nfxx7p2YvE4. Setup, design notes, and honest
 limits are in [`docs/forge-app.md`](docs/forge-app.md).

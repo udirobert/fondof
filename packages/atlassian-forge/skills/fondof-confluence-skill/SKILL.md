@@ -77,11 +77,14 @@ Call it after the change has been made and checked, when the user can describe
 the result. This is an `UPDATE` action, so automation-triggered agents will not
 invoke it; a person drives this step.
 
-Inputs: `issueKey`, and `outcome` (required) — one or two sentences naming the
-change **and the check that proved it**, not the intent.
+Inputs: `issueKey`, `outcome` (required) — one or two sentences naming the
+change, not the intent — plus optional `evidenceUrl` (full https link to a PR,
+commit, or CI run) and `proof` (one-line test/check result).
 
-It comments the outcome on the Jira issue and returns `outcomeRecordedAt` and
-`skillPage`.
+It comments an operator-recorded receipt on the Jira issue and returns
+`outcomeRecordedAt`, `evidenceUrl`, `proof`, and `skillPage`. Never invent an
+evidence URL or test result; omit the optional fields when the user has not
+provided real evidence.
 
 - "Describe the outcome in a sentence first" — the text was under three
   characters; ask for a real description.

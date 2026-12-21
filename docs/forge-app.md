@@ -7,7 +7,7 @@ what applying it changed. The same
 flow is exposed as three Rovo actions — available to Rovo agents and as MCP
 tools — so an agent can run it without opening the panel.
 
-**State:** registered and deployed to **production and development** (v3.1.0)
+**State:** registered and deployed to **production and development** (v3.3.0)
 — `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, `forge lint`
 clean — and installed in Jira + Confluence on `one-atlas-z5t5j.atlassian.net`
 and on the clean judge site `papasworkspace-25857694.atlassian.net`.
@@ -21,14 +21,17 @@ Verified end-to-end on 2026-12-21 on CLSD-6:
    rate-limited per installation, not shared client IP).
 2. **Publish to Confluence** created ENGS page 4194306 ("Skill — Clear Bug
    Reporting with fondof") and commented the link on the issue.
-3. **Record outcome** added the outcome comment on the issue and stored it in
-   Forge storage.
+3. **Record outcome** added the structured operator-recorded receipt comment on
+   the issue (optional https evidence link and proof line supported) and stored
+   it in Forge storage.
 
 A second live run on the same issue used *Dashloop Synchronization Architecture* (ENGS 2523162) and produced a materially different skill — *Real-Time Synchronization with WebSockets and CRDTs* (`67da15b7f469`) — published as ENGS page 4227074 with its own recorded outcome. A third live run on 21 Dec 2026, shown in the narrated judge film, used *e-Trace Bug Reporting Process* (ENGS 2523156) and produced *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`), published as ENGS page 4259842 with its outcome recorded. Three different source pages produced three distinct fitted skills.
 
 A **clean-site judge run** on 21 Dec 2026 on `papasworkspace-25857694.atlassian.net` (Jira + Confluence installed through the signed Devpost link) proved a fresh site works without demo configuration. On fresh issue KAN-2, using Confluence page 917505 (SD space, *Incident Review Practice (Clean-Site Test)*) and repo `udirobert/fondof`: **Forge skill** finished in 6.0s and returned *Failing Regression Test First* (`6faef35bf34c`); **Publish to Confluence + link issue** finished in 2.4s and created SD page 950274 with a link comment on KAN-2; **Record outcome** finished in 1.2s and posted the outcome comment. That run exposed the hard-coded ENGS space failing on a fresh site; v3.1.0 makes `SKILL_SPACE_KEY` and `SKILL_LIBRARY_PAGE_ID` optional overrides, falls back to the source page's space (then the first usable site space), and retries at the space root when a configured parent page is invalid. Screenshot: `codegeist-assets/12-clean-site-verified.png`.
 
-Screenshots of the three CLSD-6 runs and the clean-site run are in [`codegeist-assets/`](codegeist-assets/), and the 95-second narrated judge film is at https://youtu.be/Nfxx7p2YvE4 (also saved as `codegeist-assets/fondof-codegeist-demo.mp4`).
+A **worked application** on 21 Dec 2026 on fresh issue CLSD-9 forged *Clearly Document the Environment and Use Complete Sentences for Bug Reporting* (`c9133ff288cb`) from ENGS 2523148, published [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting), and recorded the new evidence-backed receipt: [PR #1](https://github.com/udirobert/fondof/pull/1), with proof that the focused regression test failed before (`RangeError: Invalid code point 99999999`) and passed after, plus full suite 290/38 at PR time. PR #1 fixed out-of-range/surrogate numeric-entity handling in `decodeEntities`, was merged as `befca39`, and the repo suite is 296/39 after the panel/receipt tests. Screenshot: `codegeist-assets/15-worked-pr-receipt.png`.
+
+Screenshots of the three CLSD-6 runs, the clean-site run, the live Rovo loop, and the worked CLSD-9 receipt are in [`codegeist-assets/`](codegeist-assets/), and the 95-second narrated judge film is at https://youtu.be/Nfxx7p2YvE4 (also saved as `codegeist-assets/fondof-codegeist-demo.mp4`).
 The Worker route `POST /api/atlassian/compose` is deployed and live.
 
 ## What it does
@@ -48,8 +51,10 @@ Confluence skill page                              Jira issue comment
 (template + copyable SKILL.md)            (ADF, links the page)
                                   │
                                   ▼
-                      outcome recorded on the issue
+             outcome recorded on the issue (operator receipt + optional evidence/proof)
 ```
+
+The Jira panel follows a guided **Forge → Publish → Outcome** flow: once a skill is forged, the source form collapses, the next incomplete step is the primary action, the outcome is a receipt card with evidence/proof, and raw markdown stays behind a **Show skill markdown** toggle.
 
 ## Deliberate design choices
 
@@ -60,6 +65,7 @@ Confluence skill page                              Jira issue comment
 | Remote declared `operations: [compute, storage]`, `inScopeEUD: false` | Page text is processed, not stored, remotely — so the app stays eligible for data-residency PINNED status. `storage` is listed only because the residency block is a storage declaration; `forge deploy` rejects it otherwise. |
 | Generated skills stay private | No public skill-pool record is written. The artifact is a tenant Confluence page plus Forge storage. |
 | No dynamic `rovo:skill` claim | A generated skill cannot become a bundled `rovo:skill` at runtime. The honest story is a **static** bundled `rovo:skill` plus `rovo:agent` over the actions, with runtime artifacts remaining copyable Confluence pages. |
+| Outcome evidence is linked, not auto-claimed | The outcome comment carries an optional https PR/commit/CI link and one-line proof, with an explicit “Operator-recorded receipt … not automatically verified impact” label. |
 | Jira required, Confluence optional | One install link. Bitbucket context arrives through the remote service's GitHub detection, not workspace scopes in this manifest. |
 
 ## Rovo actions and MCP tools
@@ -72,7 +78,7 @@ in `src/lib/flow.ts`, so there is one implementation, not two):
 |---|---|---|
 | `forge-skill` | CREATE | Reads a Confluence page, fits a skill to a repo, stores it, returns the skill text. |
 | `publish-skill` | CREATE | Writes the stored skill into the Confluence skill library and comments the link on the issue. |
-| `record-outcome` | UPDATE | Comments what applying the skill actually changed. |
+| `record-outcome` | UPDATE | Comments an operator-recorded receipt of what applying the skill changed, with optional https evidence link and proof line. |
 
 The `rovo:mcp` module lists those three action keys under `tools`, which makes
 them available to custom agents in Rovo Studio and — once an admin enables
@@ -177,7 +183,7 @@ The install link is what judges use. Jira is the required product; Confluence is
 optional, so install into a site that has both to exercise the full loop.
 
 Both `npx @forge/cli deploy -e production` and `-e development` have succeeded
-here (v3.1.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
+here (v3.3.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
 and `forge install --upgrade` for each product on an existing site.
 
 ### What a real `forge deploy` catches that the offline check does not
@@ -224,10 +230,11 @@ correct behavior, not a bug.
 4. Click **Publish to Confluence + link issue** — a skill page appears in the
    source page's space (or the configured `SKILL_SPACE_KEY`) and the issue gets a
    comment linking it.
-5. Apply the skill, then record a short operator-reported outcome receipt in the
-   panel (what changed and the check that proved it). The receipt is commented on
-   the issue and stored against it; it is not an automatically verified code-impact
-   score.
+5. Apply the skill, then record an operator-reported outcome receipt in the panel:
+   what changed, optionally an https PR/commit/CI evidence link, and a one-line
+   proof/check. The structured receipt is commented on the issue and stored
+   against it; it is explicit that this is not an automatically verified
+   code-impact score.
 
 ## What the tests cover
 
@@ -247,6 +254,9 @@ Pure logic only — no Atlassian calls are faked.
   fallback: configured space wins, missing configured space publishes beside the
   source page, fresh-site fallback skips personal spaces first, and an invalid
   parent page retries at the space root.
+- `packages/atlassian-forge/src/lib/outcome.test.ts` — evidence URL validation,
+  proof bounds, and ADF receipts with optional evidence/proof plus the honest
+  operator-recorded label.
 - `packages/atlassian-forge/src/lib/skill-page.test.ts` — the adoption template:
   valid skill-name derivation (including non-Latin fallback), deterministic
   frontmatter, stripping the generator preamble so no duplicate frontmatter is
@@ -275,10 +285,11 @@ pnpm vitest run packages/api/src/lib/atlassian-fit.test.ts packages/atlassian-fo
   4784130, linked the issue, and recorded the outcome. Agent invocation still
   requires explicit issue scoping when the chat starts from a list view, and
   approval cards must show the intended issue key before confirming.
-- **Outcome receipts are operator-recorded.** `record-outcome` posts a structured
-  receipt written by the user; it does not automatically prove a diff caused an
-  improvement. A concrete applied outcome with a PR/test delta remains future
-  work.
+- **Outcome receipts are operator-recorded and now evidence-backed.** The panel
+  and `record-outcome` accept an optional https evidence URL and proof line; the
+  Jira receipt shows both with an explicit operator-recorded / not-automatic-impact
+  label. Worked example CLSD-9 → merged PR #1 has a real red→green test proof,
+  but this is one manual worked example, not automated causal scoring.
 - **Forge Remote is rate-limited per installation.** The Worker verifies the FIT
   before counting, then allows 120 requests/hour per installation rather than
   sharing a client-IP bucket across Atlassian egress IPs.

@@ -15,9 +15,13 @@ export interface SkillArtifact {
   /** Set once the artifact has been written back into Confluence. */
   publishedPageId?: string;
   publishedPageUrl?: string;
-  /** What applying the skill to the issue actually changed. */
+  /** Operator-recorded summary of what applying the skill changed. */
   outcome?: string;
   outcomeAt?: string;
+  /** Optional https link to a PR, commit, or CI run for the outcome. */
+  outcomeEvidenceUrl?: string;
+  /** Optional one-line test/check proof for the outcome. */
+  outcomeProof?: string;
 }
 
 /** Response contract of POST /api/atlassian/compose on the fondof Worker. */

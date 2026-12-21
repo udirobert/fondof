@@ -96,7 +96,22 @@ modules:
           required: true
           description: >
             What actually changed, in one or two sentences. Include the check
-            that proved it, not the intent.
+            that proved it, not the intent. This is an operator-recorded
+            receipt, not an automatically verified impact score.
+        evidenceUrl:
+          title: Evidence link
+          type: string
+          required: false
+          description: >
+            Optional full https:// link to a PR, commit, or CI run that shows
+            the change. Linked in the outcome comment for review.
+        proof:
+          title: Proof / check
+          type: string
+          required: false
+          description: >
+            Optional one-line test or check result, for example
+            "pnpm vitest run ... — failed before, passes after".
   # Exposes the actions above as tools for custom agents in Rovo Studio, and
   # for MCP clients once an admin enables external exposure for this app.
   rovo:mcp:

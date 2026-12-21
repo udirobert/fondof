@@ -78,10 +78,18 @@ resolver.define("publish", async (req) => {
 
 /** Record what applying the skill actually changed, on the issue itself. */
 resolver.define("recordOutcome", async (req) => {
-  const payload = req.payload as { issueKey?: unknown; outcome?: unknown };
+  const payload = req.payload as {
+    issueKey?: unknown;
+    outcome?: unknown;
+    evidenceUrl?: unknown;
+    proof?: unknown;
+  };
   const issueKey = requireIssueKey(payload);
   const outcome = typeof payload.outcome === "string" ? payload.outcome.trim() : "";
-  const artifact = await recordArtifactOutcome(issueKey, outcome);
+  const artifact = await recordArtifactOutcome(issueKey, outcome, {
+    evidenceUrl: payload.evidenceUrl,
+    proof: payload.proof,
+  });
   return { artifact };
 });
 
@@ -157,13 +165,18 @@ export async function publishSkill(payload: ActionPayload): Promise<unknown> {
 export async function recordOutcome(payload: ActionPayload): Promise<unknown> {
   const issueKey = actionIssueKey(payload);
   const outcome = typeof payload.outcome === "string" ? payload.outcome.trim() : "";
-  const artifact = await recordArtifactOutcome(issueKey, outcome);
+  const artifact = await recordArtifactOutcome(issueKey, outcome, {
+    evidenceUrl: payload.evidenceUrl,
+    proof: payload.proof,
+  });
 
   return {
     ok: true,
     issueKey,
     title: artifact.title,
     outcomeRecordedAt: artifact.outcomeAt,
+    evidenceUrl: artifact.outcomeEvidenceUrl ?? null,
+    proof: artifact.outcomeProof ?? null,
     skillPage: artifact.publishedPageUrl ?? null,
   };
 }

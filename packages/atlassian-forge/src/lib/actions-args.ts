@@ -33,6 +33,8 @@ export interface ActionPayload {
   pageUrl?: unknown;
   repo?: unknown;
   outcome?: unknown;
+  evidenceUrl?: unknown;
+  proof?: unknown;
   context?: ActionContext;
 }
 

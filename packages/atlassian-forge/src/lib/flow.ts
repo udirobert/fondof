@@ -16,8 +16,11 @@ import {
   storageToText,
 } from "./confluence";
 import { skillCommentAdf } from "./markdown";
+import { cleanEvidenceUrl, cleanProof, outcomeAdf } from "./outcome";
 import { skillPageStorage } from "./skill-page";
 import type { RemoteComposeResponse, SkillArtifact } from "./types";
+
+export { outcomeAdf };
 
 const REMOTE_KEY = "fondof-api";
 const COMPOSE_PATH = "/api/atlassian/compose";
@@ -318,40 +321,6 @@ async function commentOnIssue(issueKey: string, adf: unknown): Promise<void> {
   }
 }
 
-export function outcomeAdf(outcome: string, artifact: SkillArtifact): unknown {
-  return {
-    type: "doc",
-    version: 1,
-    content: [
-      {
-        type: "paragraph",
-        content: [
-          { type: "text", text: "Outcome recorded for ", marks: [{ type: "strong" }] },
-          { type: "text", text: artifact.title },
-        ],
-      },
-      { type: "paragraph", content: [{ type: "text", text: outcome.slice(0, 2000) }] },
-      {
-        type: "paragraph",
-        content: [
-          { type: "text", text: "Skill " },
-          { type: "text", text: artifact.skillHash.slice(0, 12), marks: [{ type: "code" }] },
-          ...(artifact.publishedPageUrl
-            ? [
-                { type: "text", text: " · " },
-                {
-                  type: "text",
-                  text: "skill page",
-                  marks: [{ type: "link", attrs: { href: artifact.publishedPageUrl } }],
-                },
-              ]
-            : []),
-        ],
-      },
-    ],
-  };
-}
-
 /** Read the page, forge the skill, persist it. Never publishes publicly. */
 export async function forgeArtifact(input: {
   issueKey: string;
@@ -420,17 +389,26 @@ export async function publishArtifact(
 export async function recordArtifactOutcome(
   issueKey: string,
   outcome: string,
+  evidence?: { evidenceUrl?: unknown; proof?: unknown },
 ): Promise<SkillArtifact> {
-  if (outcome.length < 3) throw new Error("Describe the outcome in a sentence first");
+  const summary = outcome.trim();
+  if (summary.length < 3) throw new Error("Describe the outcome in a sentence first");
 
   const artifact = await loadArtifact(issueKey);
   if (!artifact) throw new Error("Forge a skill on this issue first");
 
+  const evidenceUrl = cleanEvidenceUrl(evidence?.evidenceUrl);
+  const proof = cleanProof(evidence?.proof);
+
   const updated: SkillArtifact = {
     ...artifact,
-    outcome: outcome.slice(0, 2000),
+    outcome: summary.slice(0, 2000),
     outcomeAt: new Date().toISOString(),
   };
+  if (evidenceUrl) updated.outcomeEvidenceUrl = evidenceUrl;
+  else delete updated.outcomeEvidenceUrl;
+  if (proof) updated.outcomeProof = proof;
+  else delete updated.outcomeProof;
 
   await commentOnIssue(issueKey, outcomeAdf(updated.outcome!, updated));
   await saveArtifact(updated);
