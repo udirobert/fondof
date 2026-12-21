@@ -1,6 +1,6 @@
 # fondof — Codegeist 2026 run sheet
 
-> - **Status:** **submitted** to Codegeist 2026; Forge app deployed to **production and development (v3.0.0, `forge lint` clean)** as `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, installed in Jira + Confluence on `one-atlas-z5t5j.atlassian.net`, Distribution "Sharing with anyone". Full loop verified live on 2026-12-21: forge → publish to ENGS → issue comments → outcome recorded (screenshots in [`codegeist-assets/`](codegeist-assets/)). Worker route `POST /api/atlassian/compose` is live (version 35aa6981, `status: ok`). Setup and known limits: [`forge-app.md`](forge-app.md).
+> - **Status:** **submitted** to Codegeist 2026; Forge app deployed to **production and development (v3.0.0, `forge lint` clean)** as `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, installed in Jira + Confluence on `one-atlas-z5t5j.atlassian.net`, Distribution "Sharing with anyone". Full loop verified live on 2026-12-21: forge → publish to ENGS → issue comments → outcome recorded (screenshots and the 95s narrated judge film in [`codegeist-assets/`](codegeist-assets/); film: https://youtu.be/Nfxx7p2YvE4). Worker route `POST /api/atlassian/compose` is live (version 35aa6981, `status: ok`). Setup and known limits: [`forge-app.md`](forge-app.md).
 > - **Deadline:** Tuesday, December 22, 2026 at 12:00pm PST — 8 days out from the Dec 14 gate.
 > - **Rules verified:** 2026-12-14 against [the official rules](https://codegeist2026.devpost.com/rules) and the [hackathon overview](https://codegeist2026.devpost.com/). Prize/tier structure and required submission fields were corrected from that pass; see the decision log.
 > - **Sibling candidate:** [`ostryn`](../../ostryn/docs/codegeist-2026.md). Build both in parallel, then submit the stronger one.
@@ -351,3 +351,20 @@ Use this as the Devpost starting point; replace bracketed text with measured fac
 - Devpost gallery expanded from 11 to **13 images** with the third live-run screenshots: photo `6252577` (ENGS page `4259842`, “Third live run: Reproducible Bug Reporting for Fondof published on ENGS 4259842”) and photo `6252578` (CLSD-6 outcome, “Third live run: outcome recorded on CLSD-6”).
 - Final judge-path check: an unauthenticated request to public entry `https://devpost.com/software/fondof` returns HTTP 200 with all 13 gallery images, both new captions, the embedded 63s video `9Wfwj8cXiSs`, and no old video; the stored submission fields still show **Apps for Software Teams**, bonus **Best Agents - Rovo/Assignable agents**, and the signed Forge install link (`ec8e7120-…`, `product=jira&product=confluence`), which resolves to the live **fondof** developer-console listing with Jira/Confluence permissions and no error. A second clean-site install on a fresh Atlassian site remains optional and was not performed.
 - Full test suite: **278 passing tests / 36 files**; focused Forge+API suite 69 tests. Frontrunner round complete.
+- **Final film replacement:** on 2026-12-21 the 63s screen capture was superseded by the approved **95s narrated judge film** at https://youtu.be/Nfxx7p2YvE4 (public YouTube, 1920×1080 60fps, 35 caption groups, seven beats, ElevenLabs Eleven v4 River narration, normalised to −16.0 LUFS / −0.6 dBFS true peak). `docs/codegeist-assets/fondof-codegeist-demo.mp4` was replaced with this master; the earlier 63s render remains in git-ignored build cache only.
+- **Devpost in-place refresh:** updated the existing submission (not a new entry) to embed https://youtu.be/Nfxx7p2YvE4, added the corrected 95s narrated-film wording, and removed the old 63s/live-screen-capture copy. The public page `https://devpost.com/software/fondof` was verified to embed `Nfxx7p2YvE4` with no `9Wfwj8cXiSs` / 63s text; 13 gallery images, category **Apps for Software Teams**, bonus **Best Agents**, and the signed Forge install link are unchanged.
+- **Repo doc sync:** `README.md`, `docs/forge-app.md`, and `docs/codegeist-story.md` now point to the 95s film; ElevenLabs v4 defaults and the multi-key quota fallback are documented in `docs/video-pipeline.md` and implemented in `scripts/elevenlabs-tts.mjs`. The old 63s YouTube video was set to unlisted after the Devpost switch.
+
+## Account ownership map (no-overlap rule)
+
+- **fondof is owned by `papaandthejimjams@gmail.com`**: Forge app `ec8e7120-…`,
+  Devpost entry, demo site `one-atlas-z5t5j`, Forge CLI login for deploys.
+- **Ostryn (sibling submission) is owned by `ungethe@gmail.com`**: Forge app
+  `382b4bcf-…`, its Devpost entry, GitHub `sneldao/ostryn`.
+- **Known, accepted overlap:** the worker secret `FONDOF_FORGE_APP_ID` lives in
+  ungethe's Cloudflare account (trustfall) while fondof is papa's submission —
+  a team-member infrastructure account, not a second submission. Set 2026-12-21;
+  see the 2026-12-18 entry above.
+- **Mirror-image note (Ostryn):** Ostryn's Fly.io audit service runs under papa's
+  Fly account (org "Papa Jams") while Ostryn is ungethe's submission. Documented
+  in ostryn `docs/codegeist-ops-runbook.md`.

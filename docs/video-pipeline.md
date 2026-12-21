@@ -16,7 +16,7 @@ How we will **make** the daily evidence clips and the Kiro submission video. Pro
 | **Editframe** | Related HTML-composition model (`<ef-timegroup>`). Do **not** dual-author. Reference only if a clip needs Editframe-specific sequencing. |
 | **Remotion** | Source language of the Day 1 YouTube tutorial. We **do not** scaffold a Remotion app. Forge adapts the *visual system* to HyperFrames. |
 
-Local status (17 Aug): CLI `0.7.109`, ffmpeg present, **not signed in to HeyGen**. **VO + BGM: ElevenLabs** via gitignored `.env` (`ELEVENLABS_API_KEY`, mode `600`). TTS: HyperFrames `--provider elevenlabs`. BGM: `node scripts/elevenlabs-music.mjs` → `POST /v1/music` (`music_v2`, `force_instrumental`) → adopt `assets/bgm/track.mp3`. Skip HeyGen catalog / MusicGen unless Music API fails. Never commit the key.
+Local status (17 Aug): CLI `0.7.109`, ffmpeg present, **not signed in to HeyGen**. **VO + BGM: ElevenLabs** via gitignored `.env` (`ELEVENLABS_API_KEY`, mode `600`). TTS: `node scripts/elevenlabs-tts.mjs --project <dir> --model eleven_v4 --stability 0.40 --similarity 0.75` (default `eleven_v4`; tries multiple `.env` keys newest-first with quota fallback). BGM: `node scripts/elevenlabs-music.mjs` → `POST /v1/music` (`music_v2`, `force_instrumental`) → adopt `assets/bgm/track.mp3`. Skip HeyGen catalog / MusicGen unless Music API fails. Never commit the key.
 
 ## ElevenLabs Music (BGM)
 

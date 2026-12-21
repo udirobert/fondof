@@ -22,9 +22,9 @@ Verified end-to-end on 2026-12-21 on CLSD-6:
 3. **Record outcome** added the outcome comment on the issue and stored it in
    Forge storage.
 
-A second live run on the same issue used *Dashloop Synchronization Architecture* (ENGS 2523162) and produced a materially different skill — *Real-Time Synchronization with WebSockets and CRDTs* (`67da15b7f469`) — published as ENGS page 4227074 with its own recorded outcome. A third live run, captured live for the demo, used *e-Trace Bug Reporting Process* (ENGS 2523156) and produced *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`), published as ENGS page 4259842 with its outcome recorded. Three different source pages produced three distinct fitted skills.
+A second live run on the same issue used *Dashloop Synchronization Architecture* (ENGS 2523162) and produced a materially different skill — *Real-Time Synchronization with WebSockets and CRDTs* (`67da15b7f469`) — published as ENGS page 4227074 with its own recorded outcome. A third live run on 21 Dec 2026, shown in the narrated judge film, used *e-Trace Bug Reporting Process* (ENGS 2523156) and produced *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`), published as ENGS page 4259842 with its outcome recorded. Three different source pages produced three distinct fitted skills.
 
-Screenshots of all three live runs are in [`codegeist-assets/`](codegeist-assets/), and the 63-second live-screen walkthrough is at https://youtu.be/9Wfwj8cXiSs (also saved as `codegeist-assets/fondof-codegeist-demo.mp4`).
+Screenshots of all three live runs are in [`codegeist-assets/`](codegeist-assets/), and the 95-second narrated judge film is at https://youtu.be/Nfxx7p2YvE4 (also saved as `codegeist-assets/fondof-codegeist-demo.mp4`).
 The Worker route `POST /api/atlassian/compose` is deployed and live.
 
 ## What it does

@@ -4,8 +4,12 @@
  * Reads ELEVENLABS_API_KEY from repo-root .env.
  *
  *   node scripts/elevenlabs-tts.mjs --project videos/day-1-vox-skill
+ *   node scripts/elevenlabs-tts.mjs --project videos/codegeist-judge-film \
+ *     --model eleven_v4 --stability 0.40 --similarity 0.75
  *
- * Writes assets/voice/NN.wav + audio_meta.json (frame-keyed, with word timings).
+ * Reads all ELEVENLABS_API_KEY entries in .env (later lines win) and falls back
+ * to the next key if one is out of quota. Writes assets/voice/NN.wav +
+ * audio_meta.json (frame-keyed, with word timings).
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -21,7 +25,9 @@ function parseArgs(argv) {
   const out = {
     project: "videos/day-1-vox-skill",
     voice: DEFAULT_VOICE,
-    model: "eleven_multilingual_v2",
+    model: "eleven_v4",
+    stability: null,
+    similarity: null,
     only: null,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -29,17 +35,30 @@ function parseArgs(argv) {
     if (a === "--project") out.project = argv[++i];
     else if (a === "--voice") out.voice = argv[++i];
     else if (a === "--model") out.model = argv[++i];
+    else if (a === "--stability") out.stability = Number(argv[++i]);
+    else if (a === "--similarity") out.similarity = Number(argv[++i]);
     else if (a === "--only")
       out.only = argv[++i].split(",").map((n) => Number(n.trim()));
     else throw new Error(`unknown arg ${a}`);
   }
+  if (out.stability != null && !Number.isFinite(out.stability))
+    throw new Error("--stability must be a number");
+  if (out.similarity != null && !Number.isFinite(out.similarity))
+    throw new Error("--similarity must be a number");
   return out;
 }
 
-async function loadKey() {
-  if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY;
-  const raw = await readFile(join(ROOT, ".env"), "utf8");
-  for (const line of raw.split("\n")) {
+async function loadKeys() {
+  const keys = [];
+  if (process.env.ELEVENLABS_API_KEY) keys.push(process.env.ELEVENLABS_API_KEY);
+  let raw = "";
+  try {
+    raw = await readFile(join(ROOT, ".env"), "utf8");
+  } catch {
+    /* no .env; env var may still be set */
+  }
+  const fileKeys = [];
+  for (const line of raw.split(/\r?\n/)) {
     const t = line.trim();
     if (!t.startsWith("ELEVENLABS_API_KEY=")) continue;
     let v = t.slice("ELEVENLABS_API_KEY=".length).trim();
@@ -48,9 +67,11 @@ async function loadKey() {
       (v.startsWith("'") && v.endsWith("'"))
     )
       v = v.slice(1, -1);
-    return v;
+    if (v) fileKeys.push(v);
   }
-  return null;
+  // Later lines win (dotenv semantics); try newest first for TTS.
+  for (const v of fileKeys.reverse()) if (!keys.includes(v)) keys.push(v);
+  return keys;
 }
 
 function parseScript(md) {
@@ -121,10 +142,50 @@ function ffmpegMp3ToWav(mp3Path, wavPath) {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const key = await loadKey();
-if (!key) {
+const keys = await loadKeys();
+if (!keys.length) {
   console.error("ELEVENLABS_API_KEY missing");
   process.exit(1);
+}
+const voiceSettings = {};
+if (args.stability != null) voiceSettings.stability = args.stability;
+if (args.similarity != null) voiceSettings.similarity_boost = args.similarity;
+let activeKey = -1;
+
+async function requestTts(text) {
+  const order =
+    activeKey >= 0
+      ? [activeKey, ...keys.keys()].filter((v, i, a) => a.indexOf(v) === i)
+      : keys.map((_, i) => i);
+  let lastErr = "";
+  for (const ki of order) {
+    const res = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${args.voice}/with-timestamps`,
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": keys[ki],
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          text,
+          model_id: args.model,
+          output_format: "mp3_44100_128",
+          ...(Object.keys(voiceSettings).length ? { voice_settings: voiceSettings } : {}),
+        }),
+      },
+    );
+    if (res.ok) {
+      activeKey = ki;
+      return res.json();
+    }
+    const errText = (await res.text()).slice(0, 600);
+    lastErr = `TTS key #${ki + 1} ${res.status}: ${errText}`;
+    if (![401, 403, 429].includes(res.status)) break;
+    console.error(`TTS key #${ki + 1} unavailable (${res.status}); trying next key`);
+  }
+  throw new Error(lastErr || "TTS failed");
 }
 
 const project = resolve(ROOT, args.project);
@@ -157,27 +218,13 @@ await mkdir(voiceDir, { recursive: true });
 const voices = [];
 for (const line of script) {
   const id = String(line.frame).padStart(2, "0");
-  const res = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${args.voice}/with-timestamps`,
-    {
-      method: "POST",
-      headers: {
-        "xi-api-key": key,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        text: line.text,
-        model_id: args.model,
-        output_format: "mp3_44100_128",
-      }),
-    },
-  );
-  if (!res.ok) {
-    console.error(`TTS ${id} ${res.status}: ${(await res.text()).slice(0, 600)}`);
+  let json;
+  try {
+    json = await requestTts(line.text);
+  } catch (err) {
+    console.error(`TTS ${id} failed: ${err.message}`);
     process.exit(1);
   }
-  const json = await res.json();
   const b64 = json.audio_base64;
   if (!b64) {
     console.error(`TTS ${id}: no audio_base64`);

@@ -14,9 +14,9 @@ The Codegeist loop is live on a real Atlassian site, not a mock. On Jira issue C
 Two more live runs on the same issue confirmed that different sources produce materially different fitted skills:
 
 - *Dashloop Synchronization Architecture* (ENGS 2523162) → skill `67da15b7f469` (*Real-Time Synchronization with WebSockets and CRDTs*) → [ENGS page 4227074](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4227074/Skill+Real-Time+Synchronization+with+WebSockets+and+CRDTs) → linked on CLSD-6 → outcome recorded.
-- *e-Trace Bug Reporting Process* (ENGS 2523156), captured live in the demo video → skill `0858a6c59e19` (*Reproducible Bug Reporting for Fondof*) → [ENGS page 4259842](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4259842/Skill+Reproducible+Bug+Reporting+for+Fondof) → linked on CLSD-6 → outcome recorded.
+- *e-Trace Bug Reporting Process* (ENGS 2523156), captured live on 21 Dec 2026 and shown in the narrated judge film → skill `0858a6c59e19` (*Reproducible Bug Reporting for Fondof*) → [ENGS page 4259842](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4259842/Skill+Reproducible+Bug+Reporting+for+Fondof) → linked on CLSD-6 → outcome recorded.
 
-**Three different Confluence pages produced three different repo-fitted skills.** Screenshots and the recording are in `docs/codegeist-assets/`; the verification ledger is in `docs/codegeist-2026.md`.
+**Three different Confluence pages produced three different repo-fitted skills.** Screenshots and the demo film are in `docs/codegeist-assets/`; the verification ledger is in `docs/codegeist-2026.md`.
 
 ## What makes fondof different
 
@@ -74,7 +74,7 @@ This is the "build with context, ship with confidence" loop: **Confluence suppli
 ### Live evidence and demo
 
 - **Atlassian run evidence (21 Dec 2026):** Jira issue `CLSD-6` on `one-atlas-z5t5j.atlassian.net` — three live runs: ENGS `2523148` → skill `013df6c2040b` → ENGS page `4194306`; ENGS `2523162` → skill `67da15b7f469` → ENGS page `4227074`; ENGS `2523156` → skill `0858a6c59e19` → ENGS page `4259842`. Screenshots are in the gallery and `docs/codegeist-assets/`; ledger in `docs/codegeist-2026.md`.
-- **Demo video (63s, public, live screen capture):** https://youtu.be/9Wfwj8cXiSs — recorded live in Jira/Confluence on 21 Dec 2026: paste the e-Trace page and repo → Forge skill → *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`) → publish ENGS page `4259842` and link CLSD-6 → record outcome; then the published Confluence skill page.
+- **Demo video (95s, public, narrated judge film):** https://youtu.be/Nfxx7p2YvE4 — built from real captures of the live Jira/Confluence run on 21 Dec 2026: paste the e-Trace page and repo → Forge skill → *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`) → publish ENGS page `4259842` and link CLSD-6 → record outcome; then the published Confluence skill page, the three-run proof, and the Rovo/Forge surfaces.
 
 ## Challenges we ran into
 
