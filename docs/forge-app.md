@@ -17,7 +17,8 @@ Verified end-to-end on 2026-12-21 on CLSD-6:
 
 1. **Forge skill** read ENGS page 2523148 and returned a repo-fitted skill
    (`013df6c2040b`, fitted to `udirobert/fondof`) through the FIT-verified
-   Worker route (version 35aa6981, `status: ok`).
+   Worker route (version 6d87d6be, `status: ok`; verified Forge Remote traffic is
+   rate-limited per installation, not shared client IP).
 2. **Publish to Confluence** created ENGS page 4194306 ("Skill — Clear Bug
    Reporting with fondof") and commented the link on the issue.
 3. **Record outcome** added the outcome comment on the issue and stored it in
@@ -104,17 +105,18 @@ This is the honest shape of the bonus surface: the skill is app code that ships
 with the deploy. A skill forged at runtime stays a Confluence page, because Rovo
 bundles skills at deploy time — a tenant-generated artifact cannot become one.
 
-**Live Rovo invocation (21 Dec 2026).** On `one-atlas-z5t5j`, the installed
+**Live Rovo loop (21 Dec 2026).** On `one-atlas-z5t5j`, the installed
 `fondof skill builder` agent appeared in Rovo's Recommended agents on a fresh
-issue CLSD-8. Selecting it started a session titled *Forge repository skill from
-Confluence knowledge*, which proposed the `forge-skill` action with ENGS page
-2523148, repo `udirobert/fondof`, and issue `CLSD-8`. After **Confirm selected**,
-Rovo displayed *Invoking tool: Forge a skill from a Confluence page*, returned
-the forged skill *Bug Reporting for Fondof*, and asked for approval before
-publishing. Publishing was not approved for this run, so the live proof covers
-agent discovery and `forge-skill` invocation/return; `publish-skill` and
-`record-outcome` remain proven through the panel, not yet through Rovo.
-Screenshot: `codegeist-assets/13-rovo-live-agent.png`.
+issue CLSD-8. It proposed the `forge-skill` action with ENGS page 2523148, repo
+`udirobert/fondof`, and issue `CLSD-8`. After **Confirm selected**, Rovo
+displayed *Invoking tool: Forge a skill from a Confluence page* and returned
+the forged skill *Bug Reporting for Fondof*. After explicit issue-key scoping,
+Rovo then ran the remaining actions live: `publish-skill` created
+[ENGS page 4784130](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4784130/Skill+Bug+Reporting+for+Fondof)
+and linked CLSD-8, and `record-outcome` recorded the outcome on CLSD-8. All three
+reusable actions are now proven both through the Jira panel and through a live
+Rovo agent. Screenshots: `codegeist-assets/13-rovo-live-agent.png` and
+`codegeist-assets/14-rovo-live-publish-outcome.png`.
 
 Two honest constraints:
 
@@ -222,8 +224,10 @@ correct behavior, not a bug.
 4. Click **Publish to Confluence + link issue** — a skill page appears in the
    source page's space (or the configured `SKILL_SPACE_KEY`) and the issue gets a
    comment linking it.
-5. Apply the skill, then record what changed in the panel. The outcome is
-   commented on the issue and stored against it.
+5. Apply the skill, then record a short operator-reported outcome receipt in the
+   panel (what changed and the check that proved it). The receipt is commented on
+   the issue and stored against it; it is not an automatically verified code-impact
+   score.
 
 ## What the tests cover
 
@@ -266,10 +270,18 @@ pnpm vitest run packages/api/src/lib/atlassian-fit.test.ts packages/atlassian-fo
   `papasworkspace-25857694`; the clean-site panel loop completed on KAN-2.
   A fresh issue needs **View app actions** / **Add app** → **fondof** once before
   the panel appears.
-- **Rovo `forge-skill` is live; Rovo publish/outcome are not yet approved live.**
-  The installed agent invoked `forge-skill` and returned a skill on CLSD-8, then
-  stopped for approval before publishing. `publish-skill` and `record-outcome`
-  are proven through the Jira panel, not yet through a Rovo agent.
+- **All three Rovo actions are live.** On CLSD-8 the installed `fondof skill
+  builder` agent forged *Bug Reporting for Fondof*, published it to ENGS page
+  4784130, linked the issue, and recorded the outcome. Agent invocation still
+  requires explicit issue scoping when the chat starts from a list view, and
+  approval cards must show the intended issue key before confirming.
+- **Outcome receipts are operator-recorded.** `record-outcome` posts a structured
+  receipt written by the user; it does not automatically prove a diff caused an
+  improvement. A concrete applied outcome with a PR/test delta remains future
+  work.
+- **Forge Remote is rate-limited per installation.** The Worker verifies the FIT
+  before counting, then allows 120 requests/hour per installation rather than
+  sharing a client-IP bucket across Atlassian egress IPs.
 - **A Forge function call has a 25s remote timeout.** The first forge attempt can
   occasionally hit the Worker's LLM latency and return a timeout message; a
   retry succeeded in ~5s and published normally.

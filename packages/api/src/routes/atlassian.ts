@@ -27,7 +27,7 @@ import {
 import { rankIdeasForRepo, type IdeaLike } from "./compose.js";
 import { forgeSkillCore } from "./forge.js";
 import { resolveRepoContext } from "../lib/repo-context.js";
-import { rateLimit } from "../lib/rate-limit-mw.js";
+import { checkRateLimit, rateLimitHeaders } from "../lib/rate-limit.js";
 
 export const atlassianRoute = new Hono<{ Bindings: Env }>();
 
@@ -87,7 +87,7 @@ export function validateDocument(document: AtlassianComposeBody["document"]):
   return { ok: true, title, text, sourceUrl };
 }
 
-atlassianRoute.post("/atlassian/compose", rateLimit("compose"), async (c) => {
+atlassianRoute.post("/atlassian/compose", async (c) => {
   let fit: ForgeFitClaims;
   try {
     fit = await verifyForgeInvocation(bearerToken(c.req.header("authorization")), {
@@ -97,6 +97,29 @@ atlassianRoute.post("/atlassian/compose", rateLimit("compose"), async (c) => {
     const message =
       error instanceof FitVerificationError ? error.message : "verification failed";
     return c.json({ error: "Forge invocation rejected", detail: message }, 401);
+  }
+
+  // Forge Remote is server-to-server: all tenants can share Atlassian egress
+  // IPs, so the public IP limiter is the wrong identity here. Count verified
+  // traffic per installation after FIT validation, leaving unauthenticated
+  // callers rejected above without touching the limiter.
+  const rate = await checkRateLimit(
+    `forge-installation:${fit.installationId}`,
+    "atlassian",
+  );
+  for (const [key, value] of Object.entries(rateLimitHeaders(rate))) {
+    c.header(key, value);
+  }
+  if (!rate.ok) {
+    return c.json(
+      {
+        error: "Rate limit exceeded — try again later.",
+        route: "atlassian",
+        limit: rate.limit,
+        reset: rate.reset,
+      },
+      429,
+    );
   }
 
   let body: AtlassianComposeBody;
