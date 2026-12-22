@@ -7,10 +7,26 @@ import {
 } from "./actions-args";
 
 describe("actionIssueKey", () => {
-  it("prefers a well-formed issueKey input", () => {
-    expect(actionIssueKey({ issueKey: " ab-12 ", context: { jira: { issueKey: "CD-34" } } })).toBe(
-      "AB-12",
+  it("uses the context issue when the input agrees with it", () => {
+    expect(actionIssueKey({ issueKey: " cd-34 ", context: { jira: { issueKey: "CD-34" } } })).toBe(
+      "CD-34",
     );
+  });
+
+  it("refuses an input issue that conflicts with the current Jira issue", () => {
+    expect(() =>
+      actionIssueKey({ issueKey: "AB-12", context: { jira: { issueKey: "CD-34" } } }),
+    ).toThrow(/Issue mismatch: this action was invoked from CD-34, but issueKey says AB-12/);
+    expect(() =>
+      actionIssueKey({
+        issueKey: "AB-12",
+        context: { jira: { url: "https://tenant.atlassian.net/browse/CD-34" } },
+      }),
+    ).toThrow(/Issue mismatch/);
+  });
+
+  it("accepts an explicit input when there is no issue in context", () => {
+    expect(actionIssueKey({ issueKey: " ab-12 " })).toBe("AB-12");
   });
 
   it("falls back to the Jira context issue key when the input is missing or junk", () => {

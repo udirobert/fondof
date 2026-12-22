@@ -21,18 +21,22 @@ decision gates, fixture plan, and submission checklist live in
 The Forge app itself is in [`packages/atlassian-forge/`](packages/atlassian-forge):
 a guided Jira issue panel that turns a Confluence page into a repository-fitted
 skill, writes it back to a Confluence skill library, links it on the issue, and
-records the outcome as an operator-reported receipt with optional evidence link
-and proof line. It is deployed to **production (v3.3.0)** at
+records the outcome as an operator-recorded receipt with optional evidence link
+and proof line. It is deployed to **production and development (v3.4.0)** at
 `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, installed on the
 demo site and a clean judge site, and verified end-to-end on 2026-12-21
 (forge → publish → evidence-backed outcome receipt on both, the live Rovo loop
-on CLSD-8, and a worked application on CLSD-9 → merged PR #1 with a real
-red→green test proof; fresh issues need **View app actions** / **Add app** →
-**fondof** once to add the panel, with screenshots including
-`15-worked-pr-receipt.png` and the 95s narrated judge film in
-[`docs/codegeist-assets/`](docs/codegeist-assets)).
-Demo video (95s narrated judge film): https://youtu.be/Nfxx7p2YvE4. Setup, design notes, and honest
-limits are in [`docs/forge-app.md`](docs/forge-app.md).
+on CLSD-8, a worked application on CLSD-9 → merged PR #1 with a real red→green
+test proof, and an external Claude Code run that loaded the forged `SKILL.md`;
+fresh issues need **View app actions** / **Add app** → **fondof** once to add
+the panel). v3.4.0 hardens Rovo issue anchoring so actions resolve the invoking
+issue and reject a conflicting `issueKey` with `Issue mismatch`. Screenshots
+including `15-worked-pr-receipt.png` and `16-external-agent-proof.png` are in
+[`docs/codegeist-assets/`](docs/codegeist-assets).
+Demo video (2:29 combined film: original 95s film + v3.3 worked/external-agent
+proof): https://youtu.be/sTz__BzpdgM. Setup, design notes, and honest limits are
+in [`docs/forge-app.md`](docs/forge-app.md); external-agent method is in
+[`docs/external-agent-proof.md`](docs/external-agent-proof.md).
 
 ## Try it now
 

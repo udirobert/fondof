@@ -1,10 +1,30 @@
-**fondof turns team practices written in Confluence into a repo-fitted agent skill — then closes the loop in Jira and Confluence.**
+**fondof turns team practices written in Confluence into a repo-fitted, portable agent skill — then closes the loop in Jira with an evidence-backed outcome receipt.**
 
-Paste a Confluence page and a target repository into the Jira issue panel. fondof forges a copyable `SKILL.md` fitted to that repository's stack and conventions, publishes an adoption-ready skill page into the Confluence skill library, links it on the Jira issue, and records an operator-reported outcome receipt. The same flow is available to Rovo agents and MCP clients through three reusable actions.
+**Why not just use Rovo Studio?** Rovo Studio creates tenant-bound instructions for Rovo. fondof produces a durable `SKILL.md` artifact: read from a Confluence practice, fitted to a named repository, published into the Confluence skill library with provenance, linked on the Jira issue in one click, and recorded with an evidence-backed receipt. The same actions are reusable from Rovo agents and MCP clients; the artifact itself travels into Claude Code, Cursor, Codex, or any Agent Skills-compatible agent.
 
-## Live Forge result (verified 21 Dec 2026)
+**Proof in one line:** fresh issue CLSD-9 → forged skill `c9133ff288cb` → [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting) → merged [PR #1](https://github.com/udirobert/fondof/pull/1) (`befca39`) with a regression test that failed before (`RangeError: Invalid code point 99999999`) and passed after → evidence-backed receipt on the Jira issue. Then we installed that exact forged `SKILL.md` as a Claude Code project skill: Claude Code explicitly invoked the Skill tool and followed the skill's environment fields, while the baseline agent had to guess the format.
 
-The Codegeist loop is live on a real Atlassian site, not a mock. On Jira issue CLSD-6 ("Test fondof forge loop"), with the fondof Forge app installed (`ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, production v3.3.0, `forge lint` clean):
+**Updated film (2:29, includes the v3.3 proof):** https://youtu.be/sTz__BzpdgM — the original 95-second live loop, followed by the guided panel + receipt, CLSD-9 → PR #1, and the external-agent proof. Screenshots: `15-worked-pr-receipt.png` and `16-external-agent-proof.png` in the gallery.
+
+## Proof 1 — worked application: skill → PR → red→green test (CLSD-9)
+
+On fresh issue CLSD-9, the panel forged *Clearly Document the Environment and Use Complete Sentences for Bug Reporting* (`c9133ff288cb`) from ENGS 2523148 and published [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting). The outcome receipt links [PR #1](https://github.com/udirobert/fondof/pull/1) (merged `befca39`) with proof that the focused regression test failed before (`RangeError: Invalid code point 99999999`) and passed after; the PR branch suite was 290/38, and the repo suite is 298/39 after the panel, receipt, and Rovo issue-context tests. The real fix keeps malformed out-of-range and surrogate numeric entities from crashing Confluence page reads. Screenshot: `15-worked-pr-receipt.png`.
+
+## Proof 2 — external agent loaded the forged skill
+
+The forged artifact is not just stored inside Atlassian. We saved the exact `SKILL.md` from ENGS page 4325380 as a Claude Code project skill (`.claude/skills/clearly-document-the-environment-and-use-complete-sente/SKILL.md`) and ran the same bug-fix-and-report task twice with Claude Code 2.1.331 (Sonnet, project-only settings; no user/local skills): once without any skill, once with the forged skill.
+
+- **Without skill:** searched the repo/docs, found no team practice, fixed the bug with 6/6 tests passing (4 fail before), and wrote a report whose format it said "is a guess" — with OS/Node/vitest but no Browser field.
+- **With forged skill:** Claude Code explicitly called `Skill({"skill":"clearly-document-the-environment-and-use-complete-sente"})`, fixed the bug with 6/6 tests passing (4 fail before), and wrote `BUG_REPORT.md` with the forged guidance's exact environment fields — `OS: darwin (Darwin 27.2.0)`, `Browser: Not applicable (server-side)`, `Node.js: v26.13.0`, `vitest: 4.1.10` — in complete sentences.
+- **Honest boundary:** both runs fixed the bug and wrote useful reports. The measured difference is which practice the agent loaded and applied, not automatic causal impact; the local transcripts are captured from Claude Code's stream-json output. Proof card: `16-external-agent-proof.png` in the gallery; method and excerpts are in `docs/external-agent-proof.md` in the repository.
+
+## Hardened Rovo issue anchoring (v3.4.0)
+
+The Rovo actions now treat the invoking Jira issue as authoritative. The agent prompt tells the agent to omit `issueKey` when invoked from an issue, never pick an issue from a list, and verify the returned issue key; the bundled skill documents the same rule. In code, an explicit `issueKey` that conflicts with the invoking issue fails closed with `Issue mismatch` instead of writing to a different issue. Focused action-arg tests are 13/13 and the full suite is 298 tests / 39 files; deployed to production and development as v3.4.0 with `forge lint` clean.
+
+## Live Forge run history (verified 21 Dec 2026)
+
+The Codegeist loop is live on a real Atlassian site, not a mock. On Jira issue CLSD-6 ("Test fondof forge loop"), with the fondof Forge app installed (`ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, current production v3.4.0, `forge lint` clean):
 
 1. In the **Jira issue panel**, we pasted Confluence page *Logistics Bug Reporting Process* (ENGS space) and target repo `udirobert/fondof`, then clicked **Forge skill**.
 2. The app read the page with its own Confluence permissions, called the production Worker over **Forge Remote** (FIT/JWKS verified), and returned the fitted skill `013df6c2040b` (*Clear Bug Reporting with fondof*).
@@ -18,10 +38,6 @@ Two more live runs on the same issue confirmed that different sources produce ma
 
 **Three different Confluence pages produced three different repo-fitted skills.** Screenshots and the demo film are in `docs/codegeist-assets/`; the verification ledger is in `docs/codegeist-2026.md`.
 
-### Worked application: skill → PR → red→green test (CLSD-9)
-
-On fresh issue CLSD-9, the panel forged *Clearly Document the Environment and Use Complete Sentences for Bug Reporting* (`c9133ff288cb`) from ENGS 2523148 and published [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting). The outcome receipt links [PR #1](https://github.com/udirobert/fondof/pull/1) (merged `befca39`) with proof that the focused regression test failed before (`RangeError: Invalid code point 99999999`) and passed after; the PR branch suite was 290/38, and the repo suite is 296/39 after the panel/receipt tests. The real fix keeps malformed out-of-range and surrogate numeric entities from crashing Confluence page reads. Screenshot: `15-worked-pr-receipt.png`.
-
 ## What makes fondof different
 
 Codegeist 2026 has many strong Rovo Q&A assistants, context summaries, triage panels and decision-drift checkers. Most of them answer a question in chat or flag a conflict. **fondof produces a durable artifact and closes the loop around it:**
@@ -30,7 +46,8 @@ Codegeist 2026 has many strong Rovo Q&A assistants, context summaries, triage pa
 - **Context is transformed, not just retrieved.** fondof reads a team's documented practice, extracts the reusable ideas, and adapts them to the repository's stack and conventions rather than returning a generic summary.
 - **The artifact lives where the team works.** Publish writes an adoption-ready page into the Confluence skill library and comments the link on the Jira issue. The outcome is recorded on the issue as an operator-recorded receipt with optional https evidence link and proof line, stored against the artifact; fondof still does not claim automated causal impact measurement.
 - **One implementation across three agent surfaces.** The Jira panel, the three Rovo actions, and the `rovo:mcp` tools all share the same implementation in `src/lib/flow.ts`; the bundled Rovo skill and agent are bound to those actions, so the agent surface cannot drift from the panel.
-- **Evidence over assertion.** Three live runs on the demo site, a clean-site install and full loop on a fresh Atlassian site, a live Rovo agent completing forge → publish → outcome, a worked application on CLSD-9 → merged PR #1 with a red→green test, a FIT/JWKS-verified Forge Remote call to a production Worker, and 296 passing tests.
+- **Current issue anchoring.** Rovo passes deterministic Jira context; an explicit `issueKey` that conflicts with it is rejected with "Issue mismatch" instead of writing to the wrong issue. The bundled agent and skill instruct the model to omit `issueKey` when invoked from an issue, never pick an issue from a list, and ask for the issue when none is in context.
+- **Evidence over assertion.** Three live runs on the demo site, a clean-site install and full loop on a fresh Atlassian site, a live Rovo agent completing forge → publish → outcome, a worked application on CLSD-9 → merged PR #1 with a red→green test, an external Claude Code run that explicitly loaded the forged `SKILL.md`, a FIT/JWKS-verified Forge Remote call to a production Worker, and 298 passing tests.
 
 ## Inspiration
 
@@ -53,12 +70,12 @@ This is the "build with context, ship with confidence" loop: **Confluence suppli
 
 ## How we built it
 
-- **Forge app** (`packages/atlassian-forge`, app id `ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, nodejs22.x): Jira issue panel + `action` modules + `rovo:mcp` + bundled `rovo:skill`/`rovo:agent`, deployed to production and development (**v3.3.0**, `forge lint` clean; `app.rovo` committed with tag `fondof`). Remote declared with `operations: [compute, storage]`, `inScopeEUD: false` for PINNED data residency; the remote route verifies the Forge Invocation Token against Atlassian's JWKS and checks `FONDOF_FORGE_APP_ID`.
+- **Forge app** (`packages/atlassian-forge`, app id `ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, nodejs22.x): Jira issue panel + `action` modules + `rovo:mcp` + bundled `rovo:skill`/`rovo:agent`, deployed to production and development (**v3.4.0**, `forge lint` clean; `app.rovo` committed with tag `fondof`). Remote declared with `operations: [compute, storage]`, `inScopeEUD: false` for PINNED data residency; the remote route verifies the Forge Invocation Token against Atlassian's JWKS and checks `FONDOF_FORGE_APP_ID`. v3.4.0 anchors Rovo actions to the invoking Jira issue: conflicting explicit `issueKey` values fail with `Issue mismatch`, and the agent prompt/bundled skill tell the agent to omit `issueKey` on an issue, never pick issues from lists, and verify returned keys.
 - **Confluence writeback** uses the v2 REST API: the app resolves an optional `SKILL_SPACE_KEY` to a numeric space id (`read:space:confluence`); if the key is unset or missing on a fresh site it falls back to the source page's space, then the first usable site space. It creates the skill page with `POST /wiki/api/v2/pages` (`write:page:confluence`), retries at the space root if an optional parent page id is invalid, then comments the page link on the Jira issue with ADF.
 - **fondof service:** Cloudflare Worker + Hono (`fondof-api.trustfall.workers.dev`, v6d87d6be, `status: ok`) with Durable Objects, KV, Workers AI for LLM + embeddings; Firecrawl/Readability + YouTube transcripts for ingestion; Exa for semantic search of the public skill pool. Verified Forge Remote requests are rate-limited per installation, not shared client IP.
 - **Web app:** Next.js 16 + Tailwind + Framer Motion on Netlify (`fondof.netlify.app`), with the WebMCP provider registering the three agent tools and the `/.well-known/webmcp` manifest + `Permissions-Policy` for discovery.
 - **Evidence-backed outcome receipts and panel:** the Jira panel is a guided Forge → Publish → Outcome flow with progress state, collapsed source after forge, one primary next action, and a receipt card. Panel and `record-outcome` accept optional `evidenceUrl` (https) and `proof`; Jira comments label them as an operator-recorded receipt, not automatically verified impact.
-- **Provenance:** optional SkillPool on Monad testnet (contestable quality scores); MIT-licensed monorepo (pnpm workspaces: web, api, core, cli, contracts, shared, atlassian-forge), **296 passing tests** (39 files).
+- **Provenance:** optional SkillPool on Monad testnet (contestable quality scores); MIT-licensed monorepo (pnpm workspaces: web, api, core, cli, contracts, shared, atlassian-forge), **298 passing tests** (39 files).
 
 ## Try it / verify
 
@@ -81,7 +98,7 @@ This is the "build with context, ship with confidence" loop: **Confluence suppli
 - **Atlassian run evidence (21 Dec 2026):** Jira issue `CLSD-6` on `one-atlas-z5t5j.atlassian.net` — three live runs: ENGS `2523148` → skill `013df6c2040b` → ENGS page `4194306`; ENGS `2523162` → skill `67da15b7f469` → ENGS page `4227074`; ENGS `2523156` → skill `0858a6c59e19` → ENGS page `4259842`. Screenshots are in the gallery and `docs/codegeist-assets/`; ledger in `docs/codegeist-2026.md`.
 - **Clean-site and live Rovo evidence (21 Dec 2026):** fresh Jira + Confluence site `papasworkspace-25857694.atlassian.net` completed Forge → Publish (SD page `950274`) → Record outcome on KAN-2 in 6.0s / 2.4s / 1.2s. On the demo site, the installed Rovo agent *fondof skill builder* forged *Bug Reporting for Fondof* on fresh issue CLSD-8, then published ENGS page `4784130`, linked CLSD-8, and recorded the outcome live. Screenshots: `12-clean-site-verified.png`, `13-rovo-live-agent.png`, `14-rovo-live-publish-outcome.png`.
 - **Worked application (21 Dec 2026):** CLSD-9 — ENGS `2523148` → skill `c9133ff288cb` → ENGS page `4325380` → receipt on CLSD-9 with [PR #1](https://github.com/udirobert/fondof/pull/1), merged `befca39`, and red→green test proof (`RangeError: Invalid code point 99999999` before, passes after). Screenshot: `15-worked-pr-receipt.png`.
-- **Demo video (95s, public, narrated judge film):** https://youtu.be/Nfxx7p2YvE4 — built from real captures of the live Jira/Confluence run on 21 Dec 2026: paste the e-Trace page and repo → Forge skill → *Reproducible Bug Reporting for Fondof* (`0858a6c59e19`) → publish ENGS page `4259842` and link CLSD-6 → record outcome; then the published Confluence skill page, the three-run proof, and the Rovo/Forge surfaces.
+- **Demo video (2:29 combined public film):** https://youtu.be/sTz__BzpdgM — the original 95s narrated film (paste the e-Trace page and repo → Forge skill → *Reproducible Bug Reporting for Fondof* `0858a6c59e19` → publish ENGS page `4259842` and link CLSD-6 → record outcome; three-run proof; Rovo/Forge surfaces), followed by the v3.3 update: guided panel + evidence receipt, worked CLSD-9 → PR #1 with red→green proof, and the external-agent proof. Original 95s cut: https://youtu.be/Nfxx7p2YvE4.
 
 ## Challenges we ran into
 
@@ -99,7 +116,7 @@ This is the "build with context, ship with confidence" loop: **Confluence suppli
 - A worked application on CLSD-9 → merged PR #1 with a real red→green regression test and a structured evidence receipt in Jira.
 - FIT/JWKS-verified Forge Remote call into a production Cloudflare Worker.
 - A live WebMCP implementation (three tools, manifest, permissions policy) so any agentic browser can use the same capabilities with zero setup.
-- Open source (MIT), 296 passing tests (39 files), public skill pool with shareable `/s/{hash}` pages.
+- Open source (MIT), 298 passing tests (39 files), public skill pool with shareable `/s/{hash}` pages.
 
 ## What's next
 

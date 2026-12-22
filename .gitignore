@@ -36,6 +36,7 @@ coverage/
 .fondof/
 *.sqlite
 *.sqlite3
+.tmp/
 
 # Video production (HyperFrames / Editframe / Remotion)
 videos/

@@ -14,6 +14,17 @@ result recorded on the issue.
 The three tools are one workflow and share state per Jira issue key. Run them in
 this order; each one depends on the previous step having happened.
 
+## Current issue anchoring (highest priority)
+
+When invoked from a Jira issue, the Jira context names the current issue. Omit
+`issueKey` on every call so the action uses that context. Never choose an issue
+from a list, search result, recent issues, or earlier conversation. If no issue
+is in context (for example a chat started from a list view), ask for the issue
+key or URL before calling any tool. After each call, verify the returned
+`issueKey` matches the current issue; if it differs, stop and report the
+mismatch. The action itself rejects a conflicting `issueKey` with "Issue
+mismatch" instead of writing to the wrong issue.
+
 ## 1. `forge-skill` — read the page, forge the skill
 
 Call it when the user has a Confluence page and either names a Jira issue or is
@@ -24,7 +35,10 @@ Inputs:
 - `pageUrl` — full Confluence page URL. Omit only when the user is viewing the
   page they mean; the page id is then taken from the Confluence context.
 - `issueKey` — e.g. `ABC-123`. Omit when the user is on the issue; the key comes
-  from the Jira context or the `/browse/…` URL.
+  from the Jira context or the `/browse/…` URL. Do not pass a key copied from a
+  list or from another issue: if it conflicts with the context, the action fails
+  with "Issue mismatch". If you see that error, report it and ask the user to
+  confirm the current issue; retry from the intended issue or omit `issueKey`.
 - `repo` — `owner/name`. Ask for it when the user cares that the skill matches an
   actual codebase. Omit to forge a repository-agnostic skill.
 
@@ -97,5 +111,8 @@ provided real evidence.
 - Do not claim a forged skill has been registered as a Rovo skill. Forged
   artifacts are Confluence pages; only the app's bundled skill is a `rovo:skill`
   module.
+- A conflicting `issueKey` input is rejected against the Jira context. Never
+  work around "Issue mismatch" by switching to another issue presented in a
+  list; ask the user which issue they are on.
 - Do not publish or record an outcome the user has not agreed to. Forging alone
   is safe and reversible; the other two write to Confluence and Jira.

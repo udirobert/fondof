@@ -63,20 +63,31 @@ export function extractIssueKeyFromUrl(url: unknown): string | null {
 /**
  * Resolve the issue this action should act on.
  *
- * Order: an explicitly supplied `issueKey` input, then the Jira context
- * identifiers, then the URL in the context. Throws rather than guessing.
+ * The Jira context is deterministic, while an `issueKey` input can be supplied
+ * by a model from a list or an earlier message. So context wins when present,
+ * and an explicit input that contradicts it fails closed instead of writing to
+ * the wrong issue. An explicit input is still accepted when there is no issue
+ * in context (for example a chat started from a list view). Throws rather than
+ * guessing.
  */
 export function actionIssueKey(payload: ActionPayload | null | undefined): string {
   // Jira keys are uppercase; people and models type them in either case.
   const fromInput = asTrimmed(payload?.issueKey).toUpperCase();
-  if (ISSUE_KEY_RE.test(fromInput)) return fromInput;
+  const fromInputValid = ISSUE_KEY_RE.test(fromInput) ? fromInput : "";
 
   const jira = payload?.context?.jira;
-  const fromContext = asTrimmed(jira?.issueKey).toUpperCase();
-  if (ISSUE_KEY_RE.test(fromContext)) return fromContext;
+  const fromContextKey = asTrimmed(jira?.issueKey).toUpperCase();
+  const fromContext = ISSUE_KEY_RE.test(fromContextKey)
+    ? fromContextKey
+    : extractIssueKeyFromUrl(jira?.url) ?? "";
 
-  const fromUrl = extractIssueKeyFromUrl(jira?.url);
-  if (fromUrl) return fromUrl;
+  if (fromInputValid && fromContext && fromInputValid !== fromContext) {
+    throw new Error(
+      `Issue mismatch: this action was invoked from ${fromContext}, but issueKey says ${fromInputValid}. Omit issueKey to use the current issue, or run this action from the intended issue.`,
+    );
+  }
+  if (fromContext) return fromContext;
+  if (fromInputValid) return fromInputValid;
 
   throw new Error(
     "No Jira issue in context. Pass an issue key like ABC-123, or run this action from an issue.",
