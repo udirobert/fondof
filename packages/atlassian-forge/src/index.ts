@@ -17,6 +17,7 @@ import Resolver from "@forge/resolver";
 import {
   ISSUE_KEY_RE,
   actionIssueKey,
+  actionIssueUrl,
   actionPageSource,
   boundMarkdown,
   type ActionPayload,
@@ -26,9 +27,10 @@ import {
   loadArtifact,
   parsePageInput,
   publishArtifact,
+  recentConfluencePages,
   recordArtifactOutcome,
 } from "./lib/flow";
-import { panelPayload } from "./lib/skill-page";
+import { agentHandoff, panelPayload, skillMarkdown, skillName } from "./lib/skill-page";
 
 function requireIssueKey(payload: { issueKey?: unknown }): string {
   const issueKey = typeof payload.issueKey === "string" ? payload.issueKey.trim() : "";
@@ -45,6 +47,11 @@ resolver.define("load", async (req) => {
   const issueKey = requireIssueKey(req.payload as { issueKey?: unknown });
   const artifact = await loadArtifact(issueKey);
   return panelPayload(artifact);
+});
+
+/** Recent pages for the Step 1 picker. Never blocks the panel if unavailable. */
+resolver.define("recentPages", async () => {
+  return { pages: await recentConfluencePages() };
 });
 
 /** Read the page, forge the skill, persist it. No public publish. */
@@ -130,18 +137,24 @@ export async function forgeSkill(payload: ActionPayload): Promise<unknown> {
     sourceUrl: page.sourceUrl,
     repo: repo || undefined,
   });
-  const body = boundMarkdown(artifact.markdown);
+  const handoff = agentHandoff(artifact);
+  // Preview the exact portable SKILL.md (frontmatter + body) the panel shows,
+  // bounded so an agent does not dump a huge block into chat by default.
+  const preview = boundMarkdown(skillMarkdown(artifact));
 
   return {
     ok: true,
     issueKey,
+    issueUrl: actionIssueUrl(payload),
     title: artifact.title,
+    skillName: handoff.skillName,
     skillHash: artifact.skillHash,
     fittedTo: artifact.fittedTo,
     sourcePage: artifact.sourceUrl,
-    markdown: body.markdown,
-    truncated: body.truncated,
-    next: "Call publish-skill with this issue key to write it into the Confluence skill library, or record-outcome once it has been applied.",
+    installPath: handoff.installPath,
+    preview: preview.markdown,
+    truncated: preview.truncated,
+    next: "Summarize title, fitted repo, path, and hash first. Show the SKILL.md preview or a short excerpt only if the user wants it, and get agreement before calling publish-skill. Call record-outcome once the skill has been applied and checked.",
   };
 }
 
@@ -153,13 +166,18 @@ export async function publishSkill(payload: ActionPayload): Promise<unknown> {
   return {
     ok: true,
     issueKey,
+    issueUrl: actionIssueUrl(payload),
     alreadyPublished,
     title: artifact.title,
+    skillName: skillName(artifact.title),
     skillHash: artifact.skillHash,
     pageUrl: artifact.publishedPageUrl ?? null,
+    publishTarget: "Confluence skill library page, linked in a comment on the issue",
+    handoff: agentHandoff(artifact),
     note: alreadyPublished
       ? "This issue's skill was already published; the existing page is unchanged."
       : "Created the skill page and linked it in a comment on the issue.",
+    next: "Confirm the issue key and the skill page URL, then share the install path and starter prompt when the user is ready to apply it.",
   };
 }
 
@@ -175,10 +193,15 @@ export async function recordOutcome(payload: ActionPayload): Promise<unknown> {
   return {
     ok: true,
     issueKey,
+    issueUrl: actionIssueUrl(payload),
     title: artifact.title,
+    skillName: skillName(artifact.title),
+    skillHash: artifact.skillHash,
     outcomeRecordedAt: artifact.outcomeAt,
     evidenceUrl: artifact.outcomeEvidenceUrl ?? null,
     proof: artifact.outcomeProof ?? null,
     skillPage: artifact.publishedPageUrl ?? null,
+    receiptType: "operator-recorded",
+    note: "Recorded as a Jira comment. This is an operator-recorded receipt, not automatically verified impact.",
   };
 }

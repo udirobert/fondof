@@ -46,13 +46,19 @@ Never invent an issue key or page id. If none can be resolved the tool throws:
 "Name a Confluence page (full URL) or run this action while viewing the page you
 want to use." Ask the user for the page instead of guessing.
 
-Response fields: `title`, `skillHash`, `fittedTo`, `sourcePage`, `markdown`,
-`truncated`, `next`.
+Response fields: `title`, `skillName`, `skillHash`, `fittedTo`, `sourcePage`,
+`installPath`, `preview`, `truncated`, `issueUrl`, `next`.
 
-- `markdown` is the forged skill. **Show it to the user before publishing.**
-- `truncated: true` means the returned text was cut at the display limit; the
-  stored artifact is complete and publishing uses the full text.
+- Lead with the artifact-first summary: title, `Fitted to` (or "No repository
+  context"), `skillName`, `skillHash`, and `installPath`. Same labels as the
+  Jira panel.
+- `preview` is the exact portable SKILL.md (frontmatter + body) the panel shows.
+  **Show a preview/toggle or short excerpt instead of dumping the whole block
+  into chat by default**, and get agreement before publishing.
+- `truncated: true` means the preview was cut at the display limit; the stored
+  artifact is complete and publishing uses the full text.
 - `fittedTo` is the repository the fit used, or `null` when none was given.
+- `issueUrl` links back to the Jira issue context when available.
 
 Common failures and what to tell the user:
 
@@ -74,8 +80,13 @@ Input: `issueKey` (same resolution rules as above).
 
 It creates a Confluence page in the configured skill space, then comments the
 link on the Jira issue in the same call. Response: `alreadyPublished`, `pageUrl`,
-`note`.
+`publishTarget`, `handoff` (`skillName`, `installPath`, `prompt`), `note`,
+`issueUrl`.
 
+- Confirm the publish target (Confluence skill library page + issue comment),
+  the issue key, and the `pageUrl` to the user.
+- After publishing, show the **Apply in your agent** checklist: save SKILL.md
+  at `handoff.installPath`, then use `handoff.prompt` as the starter prompt.
 - `alreadyPublished: true` means the issue's skill was published earlier and the
   existing page is unchanged. Say so rather than implying a new page.
 - "Forge a skill on this issue first" — run `forge-skill` before this tool.
@@ -96,9 +107,11 @@ change, not the intent — plus optional `evidenceUrl` (full https link to a PR,
 commit, or CI run) and `proof` (one-line test/check result).
 
 It comments an operator-recorded receipt on the Jira issue and returns
-`outcomeRecordedAt`, `evidenceUrl`, `proof`, and `skillPage`. Never invent an
-evidence URL or test result; omit the optional fields when the user has not
-provided real evidence.
+`outcomeRecordedAt`, `evidenceUrl`, `proof`, `skillPage`, `receiptType`,
+`note`, and `issueUrl`. Label it `Receipt recorded` / `Operator-recorded` as
+the panel does, and state that linked evidence is for review, not automatically
+verified impact. Never invent an evidence URL or test result; omit the optional
+fields when the user has not provided real evidence.
 
 - "Describe the outcome in a sentence first" — the text was under three
   characters; ask for a real description.
@@ -116,3 +129,5 @@ provided real evidence.
   list; ask the user which issue they are on.
 - Do not publish or record an outcome the user has not agreed to. Forging alone
   is safe and reversible; the other two write to Confluence and Jira.
+- A recorded receipt is operator-recorded with optional evidence for review; it
+  is not automatically verified causal impact.

@@ -42,6 +42,20 @@ function asTrimmed(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** Canonical browse URL for the current Jira issue, when context provides one. */
+export function actionIssueUrl(payload: ActionPayload | null | undefined): string | null {
+  const raw = asTrimmed(payload?.context?.jira?.url);
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (!/\/browse\/[A-Za-z][A-Za-z0-9_]*-\d+(?:[/?#]|$)/.test(url.pathname)) return null;
+    return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return null;
+  }
+}
+
 /** Pull an issue key out of a Jira browse URL (`…/browse/ABC-123`). */
 export function extractIssueKeyFromUrl(url: unknown): string | null {
   const raw = asTrimmed(url);

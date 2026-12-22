@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   actionIssueKey,
+  actionIssueUrl,
   actionPageSource,
   boundMarkdown,
   extractIssueKeyFromUrl,
@@ -47,6 +48,22 @@ describe("actionIssueKey", () => {
   it("explains what to do instead of guessing", () => {
     expect(() => actionIssueKey({})).toThrow(/Pass an issue key like ABC-123/);
     expect(() => actionIssueKey(null)).toThrow(/No Jira issue in context/);
+  });
+});
+
+describe("actionIssueUrl", () => {
+  it("returns the canonical browse URL for the current issue", () => {
+    expect(
+      actionIssueUrl({
+        context: { jira: { url: "https://tenant.atlassian.net/browse/CD-34?focus=1" } },
+      }),
+    ).toBe("https://tenant.atlassian.net/browse/CD-34");
+  });
+
+  it("returns null when the context URL is missing or not an issue browse URL", () => {
+    expect(actionIssueUrl({})).toBeNull();
+    expect(actionIssueUrl({ context: { jira: { url: "https://tenant.atlassian.net/jira/for-you" } } })).toBeNull();
+    expect(actionIssueUrl({ context: { jira: { url: "javascript:alert(1)" } } })).toBeNull();
   });
 });
 

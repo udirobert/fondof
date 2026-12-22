@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  agentHandoff,
   panelPayload,
   skillBody,
   skillDescription,
@@ -118,16 +119,51 @@ describe("skillMarkdown", () => {
   });
 });
 
+describe("agentHandoff", () => {
+  it("names the install path and ties the starter prompt to the issue", () => {
+    const handoff = agentHandoff(artifact);
+    expect(handoff.skillName).toBe("deploy-safety-rollback");
+    expect(handoff.installPath).toBe("deploy-safety-rollback/SKILL.md");
+    expect(handoff.prompt).toContain('"deploy-safety-rollback" skill');
+    expect(handoff.prompt).toContain("ABC-123");
+    expect(handoff.prompt).toContain("in acme/api");
+    expect(handoff.prompt).not.toContain("Published copy:");
+  });
+
+  it("includes the published page URL once published", () => {
+    const published = {
+      ...artifact,
+      publishedPageUrl: "https://acme.atlassian.net/wiki/spaces/SKILL/pages/9/Skill",
+    };
+    const handoff = agentHandoff(published);
+    expect(handoff.prompt).toContain(
+      "Published copy: https://acme.atlassian.net/wiki/spaces/SKILL/pages/9/Skill.",
+    );
+    expect(handoff.prompt).not.toMatch(/\s{2,}/);
+  });
+
+  it("omits repository context when the skill is unfitted", () => {
+    const handoff = agentHandoff({ ...artifact, fittedTo: null });
+    expect(handoff.prompt).toContain("for ABC-123.");
+    expect(handoff.prompt).not.toContain(" in ");
+  });
+});
+
 describe("panelPayload", () => {
   it("returns the canonical portable SKILL.md for the panel preview and copy action", () => {
     const payload = panelPayload(artifact);
     expect(payload.artifact).toBe(artifact);
     expect(payload.portableMarkdown).toBe(skillMarkdown(artifact));
     expect(payload.portableMarkdown).toContain('name: "deploy-safety-rollback"');
+    expect(payload.handoff).toEqual(agentHandoff(artifact));
   });
 
   it("returns nulls when no artifact exists yet", () => {
-    expect(panelPayload(null)).toEqual({ artifact: null, portableMarkdown: null });
+    expect(panelPayload(null)).toEqual({
+      artifact: null,
+      portableMarkdown: null,
+      handoff: null,
+    });
   });
 });
 

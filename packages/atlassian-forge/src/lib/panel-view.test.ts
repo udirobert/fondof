@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  describeEvidenceUrl,
+  evidenceUrlError,
   outcomeEditValues,
   panelStatus,
   panelSteps,
   sourceEditValues,
+  validateSourceInput,
   visibleNotice,
 } from "./panel-view";
 import type { SkillArtifact } from "./types";
@@ -106,6 +109,60 @@ describe("editor prefill", () => {
       proof: "vitest: failed before, passes after",
     });
     expect(outcomeEditValues(null)).toEqual({ outcome: "", evidenceUrl: "", proof: "" });
+  });
+});
+
+describe("validateSourceInput", () => {
+  const pageUrl =
+    "https://acme.atlassian.net/wiki/spaces/ENG/pages/123456/Runbook";
+
+  it("accepts a full Confluence page URL and a valid owner/name repo", () => {
+    expect(validateSourceInput(pageUrl, "acme/api")).toEqual({
+      pageError: null,
+      repoError: null,
+      valid: true,
+    });
+    expect(validateSourceInput(pageUrl, "").valid).toBe(true);
+  });
+
+  it("requires a URL and explains what is missing", () => {
+    expect(validateSourceInput("", "").pageError).toMatch(/Paste a Confluence page URL/);
+    expect(validateSourceInput("https://example.com/docs", "").pageError).toMatch(/no page id/);
+    expect(validateSourceInput("https://example.com/pages/123456/Title", "").pageError).toMatch(
+      /full Confluence page URL/,
+    );
+  });
+
+  it("rejects a malformed repository but still allows blank", () => {
+    expect(validateSourceInput(pageUrl, "acme").repoError).toMatch(/owner\/name/);
+    expect(validateSourceInput(pageUrl, "acme/api/").repoError).toMatch(/owner\/name/);
+    expect(validateSourceInput(pageUrl, "acme/api").repoError).toBeNull();
+  });
+});
+
+describe("evidence helpers", () => {
+  it("accepts an omitted or https URL and rejects other forms", () => {
+    expect(evidenceUrlError("")).toBeNull();
+    expect(evidenceUrlError("https://github.com/acme/api/pull/12")).toBeNull();
+    expect(evidenceUrlError("http://github.com/acme/api/pull/12")).toMatch(/https:\/\//);
+    expect(evidenceUrlError("not a url")).toMatch(/https:\/\//);
+  });
+
+  it("labels GitHub PRs, commits, CI runs, and generic links", () => {
+    expect(describeEvidenceUrl("https://github.com/acme/api/pull/12")?.label).toBe(
+      "Pull request acme/api#12",
+    );
+    expect(
+      describeEvidenceUrl("https://github.com/acme/api/commit/abcdef123456")?.label,
+    ).toBe("Commit acme/api@abcdef1");
+    expect(
+      describeEvidenceUrl("https://github.com/acme/api/actions/runs/987654")?.label,
+    ).toBe("CI run acme/api #987654");
+    expect(describeEvidenceUrl("https://ci.example.com/build/4")?.label).toBe(
+      "Evidence link · ci.example.com",
+    );
+    expect(describeEvidenceUrl("not a url")).toBeNull();
+    expect(describeEvidenceUrl("")).toBeNull();
   });
 });
 

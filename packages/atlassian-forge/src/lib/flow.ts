@@ -43,6 +43,40 @@ interface ConfluencePage {
   _links?: { base?: string; webui?: string };
 }
 
+export interface RecentConfluencePage {
+  id: string;
+  title: string;
+  url: string;
+}
+
+/**
+ * Recently modified Confluence pages for the Step 1 picker. Best-effort: a
+ * failed lookup must never block forging a skill, so it returns an empty list.
+ */
+export async function recentConfluencePages(limit = 5): Promise<RecentConfluencePage[]> {
+  try {
+    const response = await API.asApp().requestConfluence(
+      route`/wiki/api/v2/pages?limit=${limit}&sort=-modified-date&status=current`,
+    );
+    if (!response.ok) return [];
+    const data = (await response.json()) as { results?: ConfluencePage[] };
+    return (data.results ?? [])
+      .map((page) => {
+        const base = page._links?.base ?? "";
+        const webui = page._links?.webui ?? "";
+        return {
+          id: String(page.id),
+          title: page.title || `Page ${page.id}`,
+          url: base && webui ? `${base}${webui}` : "",
+        };
+      })
+      .filter((page) => Boolean(page.url))
+      .slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
 interface ConfluenceSpace {
   id?: string | number;
   key?: string;

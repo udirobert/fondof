@@ -1,3 +1,4 @@
+import { isConfluencePageUrl, parseConfluencePageId } from "./confluence";
 import type { SkillArtifact } from "./types";
 
 export type PanelStepKey = "forge" | "publish" | "receipt";
@@ -96,4 +97,106 @@ export function visibleNotice(
   if (notice.reflects === "published" && artifact?.publishedPageUrl) return null;
   if (notice.reflects === "outcome" && artifact?.outcomeAt) return null;
   return notice;
+}
+
+export interface SourceValidation {
+  pageError: string | null;
+  repoError: string | null;
+  valid: boolean;
+}
+
+const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/** Validate Step 1 inputs before invoking the forge, mirroring the backend checks. */
+export function validateSourceInput(pageUrl: string, repo: string): SourceValidation {
+  const page = (pageUrl ?? "").trim();
+  const target = (repo ?? "").trim();
+
+  let pageError: string | null = null;
+  if (!page) {
+    pageError = "Paste a Confluence page URL first.";
+  } else if (!parseConfluencePageId(page)) {
+    pageError = "That link has no page id. Copy the full URL (…/pages/123456/Title).";
+  } else if (!isConfluencePageUrl(page)) {
+    pageError = "Use a full Confluence page URL (https://…/wiki/…).";
+  }
+
+  const repoError =
+    target && !REPO_RE.test(target)
+      ? "Use owner/name, for example acme/api, or leave blank."
+      : null;
+
+  return { pageError, repoError, valid: !pageError && !repoError };
+}
+
+/** Inline validation for the optional evidence link; null when omitted or valid. */
+export function evidenceUrlError(value: string): string | null {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" && parsed.hostname) return null;
+  } catch {
+    // Not a URL; fall through to the message.
+  }
+  return "Evidence link must be a full https:// URL (PR, commit, or CI run).";
+}
+
+export interface EvidenceDescriptor {
+  kind: "pr" | "commit" | "ci" | "link";
+  host: string;
+  label: string;
+}
+
+/** Turn an evidence URL into a human label instead of a bare "Open evidence". */
+export function describeEvidenceUrl(value: string): EvidenceDescriptor | null {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+
+  const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+  const parts = parsed.pathname.split("/").filter(Boolean);
+
+  if (host === "github.com" && parts.length >= 2) {
+    const [owner, repo, kind, id, extra] = parts;
+    if ((kind === "pull" || kind === "pulls") && id) {
+      return { kind: "pr", host, label: `Pull request ${owner}/${repo}#${id}` };
+    }
+    if ((kind === "commit" || kind === "commits") && id) {
+      return { kind: "commit", host, label: `Commit ${owner}/${repo}@${id.slice(0, 7)}` };
+    }
+    if (kind === "actions" && id === "runs" && extra) {
+      return { kind: "ci", host, label: `CI run ${owner}/${repo} #${extra}` };
+    }
+    return { kind: "link", host, label: `GitHub ${owner}/${repo}` };
+  }
+
+  if (host === "gitlab.com" && parts.length >= 2) {
+    const dash = parts.indexOf("-");
+    if (dash >= 2) {
+      const kind = parts[dash + 1];
+      const id = parts[dash + 2];
+      const project = parts.slice(0, dash).join("/");
+      if (kind && id) {
+        if (kind === "merge_requests") {
+          return { kind: "pr", host, label: `Merge request ${project}!${id}` };
+        }
+        if (kind === "commit" || kind === "commits") {
+          return { kind: "commit", host, label: `Commit ${project}@${id.slice(0, 7)}` };
+        }
+        if (kind === "pipelines") {
+          return { kind: "ci", host, label: `Pipeline ${project} #${id}` };
+        }
+      }
+    }
+  }
+
+  return { kind: "link", host: host || "external", label: `Evidence link · ${host || "external"}` };
 }

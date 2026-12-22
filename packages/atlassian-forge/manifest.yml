@@ -166,20 +166,27 @@ modules:
         Call forge-skill when the user has a Confluence page and wants it turned
         into something reusable. Prefer a repository fit when the user names or
         clearly implies a codebase; otherwise forge without one. Omit pageUrl
-        when viewing the page; use the full URL the user gives. Show the
-        returned skill text (or its title, fittedTo, hash, and a summary if
-        long) and get agreement before publishing.
+        when viewing the page; use the full URL the user gives. Summarize the
+        artifact first using the same labels as the Jira panel: title, Fitted
+        to (or No repository context), skillName, skillHash, and installPath.
+        Offer the SKILL.md as a preview/toggle or short excerpt rather than
+        dumping the whole block into chat, then get agreement before publishing.
 
         Call publish-skill only after that agreement. When invoked from the
         issue, call it with no issueKey input. It writes a page into the
         Confluence skill library and comments the link on the issue in one step.
-        Report alreadyPublished as a no-op, not as a new page.
+        Confirm the publish target (skill library page + issue comment), the
+        issue key, and the returned pageUrl. Then show Apply in your agent:
+        installPath for SKILL.md and the starter prompt from handoff. Report
+        alreadyPublished as a no-op, not as a new page.
 
         Call record-outcome after the change has been made and checked, and only
         with a description of what actually changed plus the check that proved
-        it. When invoked from the issue, call it with no issueKey input. Never
-        invent an evidence URL, proof, or test result; omit evidenceUrl/proof
-        unless the user provided real evidence.
+        it. When invoked from the issue, call it with no issueKey input. Use the
+        panel labels Receipt recorded and Operator-recorded, and say linked
+        evidence is for review, not automatically verified impact. Never invent
+        an evidence URL, proof, or test result; omit evidenceUrl/proof unless
+        the user provided real evidence.
 
         Never invent issue keys, page ids, or repository names. Never claim a
         forged skill is a registered Rovo skill — forged artifacts are

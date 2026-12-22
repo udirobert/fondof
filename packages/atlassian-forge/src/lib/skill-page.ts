@@ -91,6 +91,34 @@ export function skillMarkdown(artifact: SkillArtifact): string {
 }
 
 /**
+ * Post-publish handoff: where the portable file goes and a starter prompt tied
+ * to this issue, so applying the skill is a concrete next action rather than a
+ * dead end after publishing.
+ */
+export interface AgentHandoff {
+  skillName: string;
+  installPath: string;
+  prompt: string;
+}
+
+export function agentHandoff(artifact: SkillArtifact): AgentHandoff {
+  const name = skillName(artifact.title);
+  const repo = artifact.fittedTo?.trim();
+  const source = artifact.sourceTitle?.trim() || "our Confluence page";
+  const prompt = [
+    `Use the "${name}" skill (from ${source}) for ${artifact.issueKey}${repo ? ` in ${repo}` : ""}.`,
+    ...(artifact.publishedPageUrl ? [`Published copy: ${artifact.publishedPageUrl}.`] : []),
+    `Apply its guidance, then record what changed and the proof on ${artifact.issueKey}.`,
+  ].join(" ");
+
+  return {
+    skillName: name,
+    installPath: `${name}/SKILL.md`,
+    prompt,
+  };
+}
+
+/**
  * Panel response shape. The portable SKILL.md is built by the same
  * `skillMarkdown` function that feeds the published Confluence page, so the
  * panel preview and copy action never drift from the real artifact.
@@ -98,10 +126,12 @@ export function skillMarkdown(artifact: SkillArtifact): string {
 export function panelPayload(artifact: SkillArtifact | null): {
   artifact: SkillArtifact | null;
   portableMarkdown: string | null;
+  handoff: AgentHandoff | null;
 } {
   return {
     artifact,
     portableMarkdown: artifact ? skillMarkdown(artifact) : null,
+    handoff: artifact ? agentHandoff(artifact) : null,
   };
 }
 

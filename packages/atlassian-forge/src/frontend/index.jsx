@@ -2,11 +2,12 @@
  * Jira issue panel (UI Kit).
  *
  * A portable-skill forge inside Jira: read team knowledge from Confluence,
- * review and copy the exact SKILL.md, publish it to the skill library, and
- * record an operator-recorded receipt on the issue.
+ * review and copy the exact SKILL.md, publish it to the skill library, hand it
+ * off to an agent, and record an operator-recorded receipt on the issue.
  *
  * Jira already renders the app title ("fondof"); the header here adds the
- * portable-artifact label and progress without repeating the wordmark.
+ * portable-artifact label without repeating the wordmark. The step tags are
+ * the single progress rail.
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@forge/bridge";
@@ -28,10 +29,12 @@ import ForgeReconciler, {
   useProductContext,
 } from "@forge/react";
 import {
+  describeEvidenceUrl,
+  evidenceUrlError,
   outcomeEditValues,
-  panelStatus,
   panelSteps,
   sourceEditValues,
+  validateSourceInput,
   visibleNotice,
 } from "../lib/panel-view";
 
@@ -45,6 +48,8 @@ const App = () => {
   const [loading, setLoading] = useState(true);
   const [artifact, setArtifact] = useState(null);
   const [portableMarkdown, setPortableMarkdown] = useState("");
+  const [handoff, setHandoff] = useState(null);
+  const [recentPages, setRecentPages] = useState([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
@@ -57,6 +62,7 @@ const App = () => {
   const [editingOutcome, setEditingOutcome] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [copyState, setCopyState] = useState("");
+  const [promptCopyState, setPromptCopyState] = useState("");
 
   useEffect(() => {
     if (!issueKey) {
@@ -70,6 +76,7 @@ const App = () => {
         if (result?.artifact) {
           setArtifact(result.artifact);
           setPortableMarkdown(result.portableMarkdown ?? "");
+          setHandoff(result.handoff ?? null);
           setShowPreview(!result.artifact.publishedPageUrl);
         }
       })
@@ -78,6 +85,23 @@ const App = () => {
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [issueKey]);
+
+  useEffect(() => {
+    if (!issueKey) return;
+    let cancelled = false;
+    invoke("recentPages", {})
+      .then((result) => {
+        if (!cancelled) {
+          setRecentPages(Array.isArray(result?.pages) ? result.pages : []);
+        }
+      })
+      .catch(() => {
+        // The picker is a convenience; forging still works from a pasted URL.
       });
     return () => {
       cancelled = true;
@@ -102,7 +126,9 @@ const App = () => {
     if (!result?.artifact) return;
     setArtifact(result.artifact);
     setPortableMarkdown(result.portableMarkdown ?? "");
+    setHandoff(result.handoff ?? null);
     setCopyState("");
+    setPromptCopyState("");
     if (typeof preview === "boolean") setShowPreview(preview);
   };
 
@@ -177,6 +203,20 @@ const App = () => {
     }
   };
 
+  const onCopyPrompt = async () => {
+    const prompt = handoff?.prompt || "";
+    if (!prompt) return;
+    try {
+      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        throw new Error("clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(prompt);
+      setPromptCopyState("copied");
+    } catch {
+      setPromptCopyState("manual");
+    }
+  };
+
   if (!issueKey) {
     return (
       <Box>
@@ -194,25 +234,21 @@ const App = () => {
   }
 
   const steps = panelSteps(artifact);
-  const status = panelStatus(artifact);
-  const stepNumber = status.complete
-    ? 3
-    : Math.max(1, steps.findIndex((step) => step.status === "current") + 1);
   const shownNotice = visibleNotice(notice, artifact);
   const markdown = portableMarkdown || artifact?.markdown || "";
+  const sourceCheck = validateSourceInput(pageUrl, repo);
+  const evidenceError = evidenceUrlError(evidenceUrl);
+  const evidenceInfo = describeEvidenceUrl(evidenceUrl);
+  const recordedEvidence = describeEvidenceUrl(artifact?.outcomeEvidenceUrl || "");
+  const canRecordOutcome =
+    outcome.trim().length >= 3 && !evidenceError && !busy;
 
   return (
     <Box>
       <Stack space="space.200">
-        <Inline alignBlock="center" space="space.100" spread="space-between" shouldWrap>
-          <Inline alignBlock="center" space="space.075" shouldWrap>
-            <Tag color="blue" text="Portable SKILL.md" />
-            <Text size="small">Confluence practice → repo-fitted skill → Jira receipt</Text>
-          </Inline>
-          <Tag
-            color={status.complete ? "green" : "blue"}
-            text={status.complete ? "Complete · 3 of 3" : `Step ${stepNumber} of 3`}
-          />
+        <Inline alignBlock="center" space="space.100" shouldWrap>
+          <Tag color="blue" text="Portable SKILL.md" />
+          <Text size="small">Confluence practice → repo-fitted skill → Jira receipt</Text>
         </Inline>
 
         <Inline space="space.075" shouldWrap>
@@ -261,9 +297,30 @@ const App = () => {
               placeholder="https://your-site.atlassian.net/wiki/spaces/ENG/pages/123456/Runbook"
               onChange={(e) => setPageUrl(e.target.value)}
             />
-            <Text size="small">
-              Paste the full page URL. The app reads it with its own Confluence permissions.
-            </Text>
+            {pageUrl.trim() && sourceCheck.pageError ? (
+              <Inline alignBlock="center" space="space.075" shouldWrap>
+                <Tag color="red" text="Check URL" />
+                <Text size="small">{sourceCheck.pageError}</Text>
+              </Inline>
+            ) : (
+              <Text size="small">
+                Paste the full page URL. The app reads it with its own Confluence permissions.
+              </Text>
+            )}
+
+            {!pageUrl.trim() && recentPages.length > 0 ? (
+              <Stack space="space.050">
+                <Text size="small">Recent Confluence pages</Text>
+                <Inline space="space.075" shouldWrap>
+                  {recentPages.map((page) => (
+                    <Button key={page.id} onClick={() => setPageUrl(page.url)}>
+                      {page.title.length > 48 ? `${page.title.slice(0, 47)}…` : page.title}
+                    </Button>
+                  ))}
+                </Inline>
+                <Text size="small">Pick a page to fill its URL, or paste any page URL above.</Text>
+              </Stack>
+            ) : null}
 
             <Label labelFor="repo">Target repository (optional)</Label>
             <Textfield
@@ -272,14 +329,21 @@ const App = () => {
               placeholder="owner/name"
               onChange={(e) => setRepo(e.target.value)}
             />
-            <Text size="small">
-              Use owner/name to fit the skill to that codebase. Leave blank for an unfitted skill.
-            </Text>
+            {repo.trim() && sourceCheck.repoError ? (
+              <Inline alignBlock="center" space="space.075" shouldWrap>
+                <Tag color="red" text="Check repo" />
+                <Text size="small">{sourceCheck.repoError}</Text>
+              </Inline>
+            ) : (
+              <Text size="small">
+                Use owner/name to fit the skill to that codebase. Leave blank for an unfitted skill.
+              </Text>
+            )}
 
             <Inline space="space.100">
               <Button
                 appearance="primary"
-                isDisabled={Boolean(busy) || !pageUrl.trim()}
+                isDisabled={Boolean(busy) || !sourceCheck.valid}
                 onClick={onGenerate}
               >
                 {busy === "generate"
@@ -303,6 +367,12 @@ const App = () => {
 
             {busy === "generate" ? (
               <Spinner label="Reading the page and forging" />
+            ) : null}
+            {busy === "generate" ? (
+              <Text size="small">
+                This usually takes under a minute. If it times out, wait a moment and press Forge
+                skill again.
+              </Text>
             ) : null}
           </Stack>
         ) : null}
@@ -355,7 +425,6 @@ const App = () => {
             </Box>
 
             <Stack space="space.150">
-              <Heading as="h3">Review & publish</Heading>
               <Text size="small">
                 {artifact.publishedPageUrl
                   ? "This skill is published. The Confluence page has the same SKILL.md block."
@@ -431,6 +500,55 @@ const App = () => {
               ) : null}
             </Stack>
 
+            {artifact.publishedPageUrl && handoff ? (
+              <Box padding="space.150" backgroundColor={CARD_SURFACE}>
+                <Stack space="space.150">
+                  <Stack space="space.050">
+                    <Heading as="h3">Apply in your agent</Heading>
+                    <Text size="small">
+                      Use the published SKILL.md on this issue, then record the receipt below.
+                    </Text>
+                  </Stack>
+
+                  <Stack space="space.050">
+                    <Text size="small">{`1. Save the portable SKILL.md as ${handoff.installPath} in your agent's skills directory.`}</Text>
+                    <Text size="small">{`2. Start a task with the starter prompt below for ${artifact.issueKey}.`}</Text>
+                    <Text size="small">3. After the work is checked, record the receipt on this issue.</Text>
+                  </Stack>
+
+                  <Box padding="space.100" backgroundColor={RECEIPT_SURFACE}>
+                    <Text size="small">{handoff.prompt}</Text>
+                  </Box>
+
+                  <Inline space="space.100" shouldWrap>
+                    <Button
+                      icon={promptCopyState === "copied" ? "check" : "copy"}
+                      isDisabled={Boolean(busy)}
+                      onClick={onCopyPrompt}
+                    >
+                      {promptCopyState === "copied"
+                        ? "Copied starter prompt"
+                        : "Copy starter prompt"}
+                    </Button>
+                  </Inline>
+
+                  {promptCopyState === "manual" ? (
+                    <Stack space="space.100">
+                      <SectionMessage appearance="warning" title="Copy is blocked in this panel">
+                        <Text>Select the starter prompt below and copy it manually.</Text>
+                      </SectionMessage>
+                      <Label labelFor="starter-prompt-copy">Starter prompt to copy manually</Label>
+                      <TextArea
+                        id="starter-prompt-copy"
+                        value={handoff.prompt}
+                        onChange={() => {}}
+                      />
+                    </Stack>
+                  ) : null}
+                </Stack>
+              </Box>
+            ) : null}
+
             {artifact.publishedPageUrl || artifact.outcome ? (
               <Stack space="space.150">
                 <Heading as="h3">Outcome receipt</Heading>
@@ -447,7 +565,7 @@ const App = () => {
                         <Text size="small">
                           Evidence:{" "}
                           <Link href={artifact.outcomeEvidenceUrl} openNewTab>
-                            Open evidence
+                            {recordedEvidence?.label ?? "Open evidence"}
                           </Link>
                         </Text>
                       ) : null}
@@ -455,8 +573,7 @@ const App = () => {
                         <Text size="small">{`Proof: ${artifact.outcomeProof}`}</Text>
                       ) : null}
                       <Text size="small">
-                        Operator-recorded receipt with linked evidence for review; not automatically
-                        verified impact.
+                        Operator-recorded for review{artifact.outcomeEvidenceUrl ? " with linked evidence" : ""}; not automatically verified impact.
                       </Text>
                       <Box>
                         <Button isDisabled={Boolean(busy)} onClick={beginEditOutcome}>
@@ -469,15 +586,15 @@ const App = () => {
                   <Stack space="space.150">
                     <Text size="small">
                       {editingOutcome
-                        ? "Update what changed and the check that proved it. This is still an operator-recorded receipt, not automatic impact verification."
-                        : "After applying the skill, record what changed and the check that proved it. This is a receipt, not automatic impact verification."}
+                        ? "Update what changed and the check that proved it. Still an operator-recorded receipt."
+                        : "After applying the skill, record what changed and the check that proved it. This is an operator-recorded receipt, not automatic impact verification."}
                     </Text>
 
-                    <Label labelFor="outcome">What changed? (required)</Label>
+                    <Label labelFor="outcome">What changed?</Label>
                     <TextArea
                       id="outcome"
                       value={outcome}
-                      placeholder="e.g. Added the flag-ramp step to the migration PR; review found the missing rollback."
+                      placeholder="e.g. Added the flag-ramp step to the migration PR; review caught the missing rollback."
                       onChange={(e) => setOutcome(e.target.value)}
                     />
 
@@ -488,9 +605,21 @@ const App = () => {
                       placeholder="https://github.com/owner/repo/pull/1"
                       onChange={(e) => setEvidenceUrl(e.target.value)}
                     />
-                    <Text size="small">
-                      https link to a PR, commit, or CI run for review.
-                    </Text>
+                    {evidenceUrl.trim() && evidenceError ? (
+                      <Inline alignBlock="center" space="space.075" shouldWrap>
+                        <Tag color="red" text="Check link" />
+                        <Text size="small">{evidenceError}</Text>
+                      </Inline>
+                    ) : evidenceInfo ? (
+                      <Inline alignBlock="center" space="space.075" shouldWrap>
+                        <Tag color="blue" text="Detected evidence" />
+                        <Text size="small">{evidenceInfo.label}</Text>
+                      </Inline>
+                    ) : (
+                      <Text size="small">
+                        https link to a PR, commit, or CI run for review.
+                      </Text>
+                    )}
 
                     <Label labelFor="proof">Proof / check (optional)</Label>
                     <Textfield
@@ -507,14 +636,14 @@ const App = () => {
                     <Inline space="space.100">
                       <Button
                         appearance={artifact.publishedPageUrl ? "primary" : undefined}
-                        isDisabled={Boolean(busy) || outcome.trim().length < 3}
+                        isDisabled={!canRecordOutcome}
                         onClick={onRecordOutcome}
                       >
                         {busy === "recordOutcome"
                           ? "Saving…"
                           : editingOutcome
                             ? "Save receipt"
-                            : "Record outcome"}
+                            : "Record receipt"}
                       </Button>
                       {artifact.outcome && editingOutcome ? (
                         <Button
