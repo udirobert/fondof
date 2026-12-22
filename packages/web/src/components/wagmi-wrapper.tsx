@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
 import { wagmiConfig } from "@/lib/wagmi-config";
 
@@ -9,5 +9,10 @@ import { wagmiConfig } from "@/lib/wagmi-config";
  * This module pulls in wagmi + viem only when actually rendered.
  */
 export default function WagmiWrapper({ children }: { children: ReactNode }) {
-  return <WagmiProvider config={wagmiConfig}>{children}</WagmiProvider>;
+  // wagmi's declaration still references the hoisted React 18 type namespace;
+  // bridge its children type at this single provider boundary.
+  const providerChildren = children as unknown as ComponentProps<
+    typeof WagmiProvider
+  >["children"];
+  return <WagmiProvider config={wagmiConfig}>{providerChildren}</WagmiProvider>;
 }
