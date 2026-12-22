@@ -7,7 +7,7 @@ what applying it changed. The same
 flow is exposed as three Rovo actions — available to Rovo agents and as MCP
 tools — so an agent can run it without opening the panel.
 
-**State:** registered and deployed to **production and development** (v3.7.0)
+**State:** registered and deployed to **production and development** (v3.9.0)
 — `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, `forge lint`
 clean — and installed in Jira + Confluence on `one-atlas-z5t5j.atlassian.net`
 and on the clean judge site `papasworkspace-25857694.atlassian.net`.
@@ -29,13 +29,15 @@ A second live run on the same issue used *Dashloop Synchronization Architecture*
 
 A **clean-site judge run** on 21 Dec 2026 on `papasworkspace-25857694.atlassian.net` (Jira + Confluence installed through the signed Devpost link) proved a fresh site works without demo configuration. On fresh issue KAN-2, using Confluence page 917505 (SD space, *Incident Review Practice (Clean-Site Test)*) and repo `udirobert/fondof`: **Forge skill** finished in 6.0s and returned *Failing Regression Test First* (`6faef35bf34c`); **Publish to Confluence + link issue** finished in 2.4s and created SD page 950274 with a link comment on KAN-2; **Record outcome** finished in 1.2s and posted the outcome comment. That run exposed the hard-coded ENGS space failing on a fresh site; v3.1.0 makes `SKILL_SPACE_KEY` and `SKILL_LIBRARY_PAGE_ID` optional overrides, falls back to the source page's space (then the first usable site space), and retries at the space root when a configured parent page is invalid. Screenshot: `codegeist-assets/12-clean-site-verified.png`.
 
-A **worked application** on 21 Dec 2026 on fresh issue CLSD-9 forged *Clearly Document the Environment and Use Complete Sentences for Bug Reporting* (`c9133ff288cb`) from ENGS 2523148, published [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting), and recorded the new evidence-backed receipt: [PR #1](https://github.com/udirobert/fondof/pull/1), with proof that the focused regression test failed before (`RangeError: Invalid code point 99999999`) and passed after, plus full suite 290/38 at PR time. PR #1 fixed out-of-range/surrogate numeric-entity handling in `decodeEntities`, was merged as `befca39`, and the repo suite is 318/40 after the panel/receipt, issue-context, and v3.5–3.7 panel-view tests. Screenshots: `codegeist-assets/15-worked-pr-receipt.png`, `17-portable-skill-preview.png`, `18-prefilled-receipt-edit.png`.
+A **worked application** on 21 Dec 2026 on fresh issue CLSD-9 forged *Clearly Document the Environment and Use Complete Sentences for Bug Reporting* (`c9133ff288cb`) from ENGS 2523148, published [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting), and recorded the new evidence-backed receipt: [PR #1](https://github.com/udirobert/fondof/pull/1), with proof that the focused regression test failed before (`RangeError: Invalid code point 99999999`) and passed after, plus full suite 290/38 at PR time. PR #1 fixed out-of-range/surrogate numeric-entity handling in `decodeEntities`, was merged as `befca39`, and the repo suite is 328/41 after the panel/receipt, issue-context, panel-view, and action-result contract tests. Screenshots: `codegeist-assets/15-worked-pr-receipt.png`, `17-portable-skill-preview.png`, `18-prefilled-receipt-edit.png`.
 
 A **Rovo issue-context hardening pass** (v3.4.0) makes the invoking Jira issue authoritative: an explicit `issueKey` that conflicts with the invoking issue now fails closed with `Issue mismatch` instead of writing to another issue, the Rovo agent prompt tells the agent to omit `issueKey` when invoked from an issue, never pick an issue from a list, and verify the returned issue key, and the bundled skill documents the same anchoring rule. Focused action-arg tests are 13/13; full suite 298/39; deployed to production and development v3.4.0 after a clean `forge lint`.
 
 A **panel UX pass (v3.5–v3.6, 21–22 Dec 2026)** made the portable skill the centerpiece of the Jira panel: a two-card warm surface, one header status, a three-step tracker (`Forge`, `Review & publish`, `Receipt`), canonical `SKILL.md` preview generated from `skillMarkdown()` (the same markdown the Confluence page contains), copy with a manual fallback, prefilled Re-forge and Update-receipt edits, a structured receipt card, and one primary action per state. Added `panel-view.ts` pure view-model tests and `panelPayload` tests in `skill-page.test.ts`; Forge typecheck and `forge lint` clean; deployed v3.6.0 to production and development. Screenshots: `17-portable-skill-preview.png`, `18-prefilled-receipt-edit.png`.
 
 A **panel/agent alignment pass (v3.7.0, 22 Dec 2026)** simplified the panel to one step rail (removed the redundant header status chip and duplicate section heading), added inline Confluence URL and `owner/name` validation plus a best-effort Recent Confluence pages picker, and added a post-publish **Apply in your agent** checklist with the install path and a copyable starter prompt tied to the issue (manual copy fallback included). The receipt shows descriptive evidence labels for GitHub PRs/commits/CI runs (and GitLab MRs/commits/pipelines) and tighter operator-recorded wording. Rovo/MCP responses now lead with the artifact-first summary, return the portable SKILL.md as `preview` instead of dumping raw markdown, include `issueUrl`, publish target, and handoff details, and the bundled skill/agent prompt use the same labels as the panel. Extended tests across `skill-page`, `panel-view`, and `actions-args`; full suite **318 tests / 40 files**; Forge typecheck and `forge lint` clean; deployed v3.7.0 to development and production; verified live on CLSD-9 (single step rail, handoff card and starter prompt, descriptive PR evidence label, no status chip).
+
+A **confidence pass (v3.8–v3.9, 22 Dec 2026)** fixed two issues found during final live checks: the long starter prompt in **Apply in your agent** now renders in a wrapping monospace `CodeBlock` instead of clipping, and the Recent Confluence pages picker now maps pages using the list response's root `_links.base` with a canonical `/pages/<id>` fallback when the item's `webui` link is a space overview. Rovo response construction and recent-page mapping moved into `action-results.ts` with 10 contract tests; full suite **328 tests / 41 files**; Forge typecheck and `forge lint` clean; deployed v3.9.0 to development and production. Live checks on the clean judge site: KAN-3 (inline URL/repo validation, forge, publish to SD page 1114114, handoff card, invalid `http://` evidence blocked inline, valid PR evidence label, receipt recorded) and KAN-4 (recent picker fills a page and forges; readable-format nonexistent page shows the 404 read error). On the demo site, fresh issue CLSD-10 ran the updated `fondof skill builder` Rovo agent through forge → publish → record-outcome: artifact-first summary with collapsible preview, publish details with skill page (ENGS page 5046274)/install path/starter prompt, and a labeled operator-recorded receipt comment. The conflicting-explicit-`issueKey` `Issue mismatch` guard remains covered by `actions-args.test.ts`.
 
 Screenshots of the three CLSD-6 runs, the clean-site run, the live Rovo loop, the worked CLSD-9 receipt, and the external-agent proof card (`16-external-agent-proof.png`) are in [`codegeist-assets/`](codegeist-assets/). The current public film is the 2:29 combined cut at https://youtu.be/sTz__BzpdgM (original 95s narrated film: https://youtu.be/Nfxx7p2YvE4; local masters are git-ignored build outputs: `codegeist-assets/fondof-codegeist-demo.mp4` for the 95s cut and `videos/codegeist-addendum/assets/fondof-codegeist-v33-combined.mp4` for the combined cut). External-agent method and excerpts: [`external-agent-proof.md`](external-agent-proof.md).
 The Worker route `POST /api/atlassian/compose` is deployed and live.
@@ -189,7 +191,7 @@ The install link is what judges use. Jira is the required product; Confluence is
 optional, so install into a site that has both to exercise the full loop.
 
 Both `npx @forge/cli deploy -e production` and `-e development` have succeeded
-here (v3.7.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
+here (v3.9.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
 and `forge install --upgrade` for each product on an existing site.
 
 ### What a real `forge deploy` catches that the offline check does not
@@ -252,6 +254,7 @@ Pure logic only — no Atlassian calls are faked.
 - `packages/atlassian-forge/src/lib/markdown.test.ts` — markdown → Confluence
   storage and Jira ADF, including escaping and refusal to emit `javascript:`
   links from model output.
+- `packages/atlassian-forge/src/lib/action-results.test.ts` — Rovo response contract fields (`forgeSkillResult`, `publishSkillResult`, `recordOutcomeResult`) and recent Confluence page mapping, including root `_links.base` and canonical `/pages/<id>` fallback.
 - `packages/atlassian-forge/src/lib/actions-args.test.ts` — Rovo action argument
   resolution: input vs context precedence, issue keys extracted from browse
   URLs, the page the user is viewing, refusal to invent ids, and bounded
@@ -286,14 +289,21 @@ pnpm vitest run packages/api/src/lib/atlassian-fit.test.ts packages/atlassian-fo
 - **Judge install path is live on two sites.** Distribution is "Sharing with
   anyone", the install link is in the Devpost entry, and Jira + Confluence
   install was verified through it on both `one-atlas-z5t5j` and
-  `papasworkspace-25857694`; the clean-site panel loop completed on KAN-2.
-  A fresh issue needs **View app actions** / **Add app** → **fondof** once before
-  the panel appears.
+  `papasworkspace-25857694`; the clean-site panel loop completed on KAN-2, with
+  v3.9.0 fresh-issue checks on KAN-3/KAN-4 (validation, picker, unreadable-page
+  404, invalid evidence, forge/publish/handoff/receipt). A fresh issue needs
+  **View app actions** / **Add app** → **fondof** once before the panel appears.
 - **All three Rovo actions are live.** On CLSD-8 the installed `fondof skill
   builder` agent forged *Bug Reporting for Fondof*, published it to ENGS page
-  4784130, linked the issue, and recorded the outcome. Agent invocation still
-  requires explicit issue scoping when the chat starts from a list view, and
-  approval cards must show the intended issue key before confirming.
+  4784130, linked the issue, and recorded the outcome. Re-verified on fresh
+  issue CLSD-10 on 22 Dec 2026 with the v3.9.0 response builders: forge
+  returned the artifact-first summary with collapsible preview, publish
+  returned the skill page + install path + starter prompt, and record-outcome
+  posted the labeled receipt comment. Agent invocation still requires explicit
+  issue scoping when the chat starts from a list view, and approval cards must
+  show the intended issue key before confirming. An action call with a
+  conflicting explicit `issueKey` fails closed with `Issue mismatch` (covered by
+  `actions-args.test.ts`).
 - **Outcome receipts are operator-recorded and now evidence-backed.** The panel
   and `record-outcome` accept an optional https evidence URL and proof line; the
   Jira receipt shows both with an explicit operator-recorded / not-automatic-impact

@@ -16,6 +16,7 @@ import {
   storageToText,
 } from "./confluence";
 import { skillCommentAdf } from "./markdown";
+import { toRecentConfluencePage, type RecentConfluencePage } from "./action-results";
 import { cleanEvidenceUrl, cleanProof, outcomeAdf } from "./outcome";
 import { skillPageStorage } from "./skill-page";
 import type { RemoteComposeResponse, SkillArtifact } from "./types";
@@ -43,11 +44,7 @@ interface ConfluencePage {
   _links?: { base?: string; webui?: string };
 }
 
-export interface RecentConfluencePage {
-  id: string;
-  title: string;
-  url: string;
-}
+export type { RecentConfluencePage };
 
 /**
  * Recently modified Confluence pages for the Step 1 picker. Best-effort: a
@@ -59,18 +56,14 @@ export async function recentConfluencePages(limit = 5): Promise<RecentConfluence
       route`/wiki/api/v2/pages?limit=${limit}&sort=-modified-date&status=current`,
     );
     if (!response.ok) return [];
-    const data = (await response.json()) as { results?: ConfluencePage[] };
+    const data = (await response.json()) as {
+      results?: ConfluencePage[];
+      _links?: { base?: string };
+    };
+    const base = data._links?.base ?? "";
     return (data.results ?? [])
-      .map((page) => {
-        const base = page._links?.base ?? "";
-        const webui = page._links?.webui ?? "";
-        return {
-          id: String(page.id),
-          title: page.title || `Page ${page.id}`,
-          url: base && webui ? `${base}${webui}` : "",
-        };
-      })
-      .filter((page) => Boolean(page.url))
+      .map((page) => toRecentConfluencePage(page, base))
+      .filter((page): page is RecentConfluencePage => Boolean(page))
       .slice(0, limit);
   } catch {
     return [];

@@ -516,9 +516,12 @@ const App = () => {
                     <Text size="small">3. After the work is checked, record the receipt on this issue.</Text>
                   </Stack>
 
-                  <Box padding="space.100" backgroundColor={RECEIPT_SURFACE}>
-                    <Text size="small">{handoff.prompt}</Text>
-                  </Box>
+                  <CodeBlock
+                    text={handoff.prompt}
+                    language="text"
+                    showLineNumbers={false}
+                    shouldWrapLongLines
+                  />
 
                   <Inline space="space.100" shouldWrap>
                     <Button
