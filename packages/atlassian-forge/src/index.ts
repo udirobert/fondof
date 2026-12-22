@@ -28,6 +28,7 @@ import {
   publishArtifact,
   recordArtifactOutcome,
 } from "./lib/flow";
+import { panelPayload } from "./lib/skill-page";
 
 function requireIssueKey(payload: { issueKey?: unknown }): string {
   const issueKey = typeof payload.issueKey === "string" ? payload.issueKey.trim() : "";
@@ -43,7 +44,7 @@ const resolver = new Resolver();
 resolver.define("load", async (req) => {
   const issueKey = requireIssueKey(req.payload as { issueKey?: unknown });
   const artifact = await loadArtifact(issueKey);
-  return { artifact };
+  return panelPayload(artifact);
 });
 
 /** Read the page, forge the skill, persist it. No public publish. */
@@ -67,13 +68,14 @@ resolver.define("generate", async (req) => {
     repo: repo || undefined,
   });
 
-  return { artifact };
+  return panelPayload(artifact);
 });
 
 /** Write the artifact into the Confluence skill library and link the issue. */
 resolver.define("publish", async (req) => {
   const issueKey = requireIssueKey(req.payload as { issueKey?: unknown });
-  return publishArtifact(issueKey);
+  const result = await publishArtifact(issueKey);
+  return { ...result, ...panelPayload(result.artifact) };
 });
 
 /** Record what applying the skill actually changed, on the issue itself. */
@@ -90,7 +92,7 @@ resolver.define("recordOutcome", async (req) => {
     evidenceUrl: payload.evidenceUrl,
     proof: payload.proof,
   });
-  return { artifact };
+  return panelPayload(artifact);
 });
 
 export const handler = resolver.getDefinitions();

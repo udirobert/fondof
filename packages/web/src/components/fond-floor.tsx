@@ -1054,9 +1054,23 @@ export function FondFloor({ showFrame = false }: FondFloorProps) {
                 />
               )}
               {showFrame && (
-                <p className="mt-4 text-center text-[11px] text-muted">
-                  Works with any coding agent
-                </p>
+                <>
+                  <p className="mt-4 text-center text-[11px] text-muted">
+                    Works with any coding agent
+                  </p>
+                  <p className="mt-1.5 text-center text-[11px] text-muted">
+                    Also on{" "}
+                    <a
+                      href="https://devpost.com/software/fondof"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-ember hover:underline"
+                    >
+                      Jira &amp; Confluence
+                    </a>{" "}
+                    — forge a team practice into a skill on the issue.
+                  </p>
+                </>
               )}
             </div>
             {showFrame && <LandingExperience />}

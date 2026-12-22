@@ -22,7 +22,7 @@ The Forge app itself is in [`packages/atlassian-forge/`](packages/atlassian-forg
 a guided Jira issue panel that turns a Confluence page into a repository-fitted
 skill, writes it back to a Confluence skill library, links it on the issue, and
 records the outcome as an operator-recorded receipt with optional evidence link
-and proof line. It is deployed to **production and development (v3.4.0)** at
+and proof line. It is deployed to **production and development (v3.6.0)** at
 `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, installed on the
 demo site and a clean judge site, and verified end-to-end on 2026-12-21
 (forge → publish → evidence-backed outcome receipt on both, the live Rovo loop
@@ -30,8 +30,11 @@ on CLSD-8, a worked application on CLSD-9 → merged PR #1 with a real red→gre
 test proof, and an external Claude Code run that loaded the forged `SKILL.md`;
 fresh issues need **View app actions** / **Add app** → **fondof** once to add
 the panel). v3.4.0 hardens Rovo issue anchoring so actions resolve the invoking
-issue and reject a conflicting `issueKey` with `Issue mismatch`. Screenshots
-including `15-worked-pr-receipt.png` and `16-external-agent-proof.png` are in
+issue and reject a conflicting `issueKey` with `Issue mismatch`; v3.6.0 adds
+the portable-skill panel pass (three-step tracker, canonical `SKILL.md`
+preview/copy, prefilled edits, and a structured receipt card). Screenshots
+including `15-worked-pr-receipt.png`, `16-external-agent-proof.png`,
+`17-portable-skill-preview.png`, and `18-prefilled-receipt-edit.png` are in
 [`docs/codegeist-assets/`](docs/codegeist-assets).
 Demo video (2:29 combined film: original 95s film + v3.3 worked/external-agent
 proof): https://youtu.be/sTz__BzpdgM. Setup, design notes, and honest limits are

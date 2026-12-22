@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  panelPayload,
   skillBody,
   skillDescription,
   skillMarkdown,
@@ -114,6 +115,19 @@ describe("skillMarkdown", () => {
     expect(md).toContain('name: "he-said-ship-it"');
     expect(md).toContain('fitted_to: "general"');
     expect(md).not.toContain('He said "ship it": reusable');
+  });
+});
+
+describe("panelPayload", () => {
+  it("returns the canonical portable SKILL.md for the panel preview and copy action", () => {
+    const payload = panelPayload(artifact);
+    expect(payload.artifact).toBe(artifact);
+    expect(payload.portableMarkdown).toBe(skillMarkdown(artifact));
+    expect(payload.portableMarkdown).toContain('name: "deploy-safety-rollback"');
+  });
+
+  it("returns nulls when no artifact exists yet", () => {
+    expect(panelPayload(null)).toEqual({ artifact: null, portableMarkdown: null });
   });
 });
 

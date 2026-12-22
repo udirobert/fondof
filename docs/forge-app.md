@@ -7,7 +7,7 @@ what applying it changed. The same
 flow is exposed as three Rovo actions — available to Rovo agents and as MCP
 tools — so an agent can run it without opening the panel.
 
-**State:** registered and deployed to **production and development** (v3.4.0)
+**State:** registered and deployed to **production and development** (v3.6.0)
 — `ari:cloud:ecosystem::app/ec8e7120-b470-4d9a-9661-f2bcda23ec4c`, `forge lint`
 clean — and installed in Jira + Confluence on `one-atlas-z5t5j.atlassian.net`
 and on the clean judge site `papasworkspace-25857694.atlassian.net`.
@@ -29,9 +29,11 @@ A second live run on the same issue used *Dashloop Synchronization Architecture*
 
 A **clean-site judge run** on 21 Dec 2026 on `papasworkspace-25857694.atlassian.net` (Jira + Confluence installed through the signed Devpost link) proved a fresh site works without demo configuration. On fresh issue KAN-2, using Confluence page 917505 (SD space, *Incident Review Practice (Clean-Site Test)*) and repo `udirobert/fondof`: **Forge skill** finished in 6.0s and returned *Failing Regression Test First* (`6faef35bf34c`); **Publish to Confluence + link issue** finished in 2.4s and created SD page 950274 with a link comment on KAN-2; **Record outcome** finished in 1.2s and posted the outcome comment. That run exposed the hard-coded ENGS space failing on a fresh site; v3.1.0 makes `SKILL_SPACE_KEY` and `SKILL_LIBRARY_PAGE_ID` optional overrides, falls back to the source page's space (then the first usable site space), and retries at the space root when a configured parent page is invalid. Screenshot: `codegeist-assets/12-clean-site-verified.png`.
 
-A **worked application** on 21 Dec 2026 on fresh issue CLSD-9 forged *Clearly Document the Environment and Use Complete Sentences for Bug Reporting* (`c9133ff288cb`) from ENGS 2523148, published [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting), and recorded the new evidence-backed receipt: [PR #1](https://github.com/udirobert/fondof/pull/1), with proof that the focused regression test failed before (`RangeError: Invalid code point 99999999`) and passed after, plus full suite 290/38 at PR time. PR #1 fixed out-of-range/surrogate numeric-entity handling in `decodeEntities`, was merged as `befca39`, and the repo suite is 298/39 after the panel/receipt and issue-context tests. Screenshot: `codegeist-assets/15-worked-pr-receipt.png`.
+A **worked application** on 21 Dec 2026 on fresh issue CLSD-9 forged *Clearly Document the Environment and Use Complete Sentences for Bug Reporting* (`c9133ff288cb`) from ENGS 2523148, published [ENGS page 4325380](https://one-atlas-z5t5j.atlassian.net/wiki/spaces/ENGS/pages/4325380/Skill+Clearly+Document+the+Environment+and+Use+Complete+Sentences+for+Bug+Reporting), and recorded the new evidence-backed receipt: [PR #1](https://github.com/udirobert/fondof/pull/1), with proof that the focused regression test failed before (`RangeError: Invalid code point 99999999`) and passed after, plus full suite 290/38 at PR time. PR #1 fixed out-of-range/surrogate numeric-entity handling in `decodeEntities`, was merged as `befca39`, and the repo suite is 308/40 after the panel/receipt, issue-context, and v3.5–3.6 panel-view tests. Screenshots: `codegeist-assets/15-worked-pr-receipt.png`, `17-portable-skill-preview.png`, `18-prefilled-receipt-edit.png`.
 
 A **Rovo issue-context hardening pass** (v3.4.0) makes the invoking Jira issue authoritative: an explicit `issueKey` that conflicts with the invoking issue now fails closed with `Issue mismatch` instead of writing to another issue, the Rovo agent prompt tells the agent to omit `issueKey` when invoked from an issue, never pick an issue from a list, and verify the returned issue key, and the bundled skill documents the same anchoring rule. Focused action-arg tests are 13/13; full suite 298/39; deployed to production and development v3.4.0 after a clean `forge lint`.
+
+A **panel UX pass (v3.5–v3.6, 21–22 Dec 2026)** made the portable skill the centerpiece of the Jira panel: a two-card warm surface, one header status, a three-step tracker (`Forge`, `Review & publish`, `Receipt`), canonical `SKILL.md` preview generated from `skillMarkdown()` (the same markdown the Confluence page contains), copy with a manual fallback, prefilled Re-forge and Update-receipt edits, a structured receipt card, and one primary action per state. Added `panel-view.ts` with 8 pure view-model tests and `panelPayload` tests in `skill-page.test.ts`; full suite **308 tests / 40 files**; Forge typecheck and `forge lint` clean; deployed v3.6.0 to production and development. Screenshots: `17-portable-skill-preview.png`, `18-prefilled-receipt-edit.png`.
 
 Screenshots of the three CLSD-6 runs, the clean-site run, the live Rovo loop, the worked CLSD-9 receipt, and the external-agent proof card (`16-external-agent-proof.png`) are in [`codegeist-assets/`](codegeist-assets/). The current public film is the 2:29 combined cut at https://youtu.be/sTz__BzpdgM (original 95s narrated film: https://youtu.be/Nfxx7p2YvE4; local masters are git-ignored build outputs: `codegeist-assets/fondof-codegeist-demo.mp4` for the 95s cut and `videos/codegeist-addendum/assets/fondof-codegeist-v33-combined.mp4` for the combined cut). External-agent method and excerpts: [`external-agent-proof.md`](external-agent-proof.md).
 The Worker route `POST /api/atlassian/compose` is deployed and live.
@@ -56,7 +58,7 @@ Confluence skill page                              Jira issue comment
              outcome recorded on the issue (operator receipt + optional evidence/proof)
 ```
 
-The Jira panel follows a guided **Forge → Publish → Outcome** flow: once a skill is forged, the source form collapses, the next incomplete step is the primary action, the outcome is a receipt card with evidence/proof, and raw markdown stays behind a **Show skill markdown** toggle.
+The Jira panel follows a guided **Forge → Review & publish → Receipt** flow: once a skill is forged, the source form collapses but Re-forge prefills it, preview is open so the canonical `SKILL.md` can be reviewed/copied before publishing, the next incomplete step is the primary action, and the outcome is a structured receipt card with evidence/proof and a prefilled edit form.
 
 ## Deliberate design choices
 
@@ -185,7 +187,7 @@ The install link is what judges use. Jira is the required product; Confluence is
 optional, so install into a site that has both to exercise the full loop.
 
 Both `npx @forge/cli deploy -e production` and `-e development` have succeeded
-here (v3.4.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
+here (v3.6.0). Scope changes require `--approve MAJOR_VERSION_RULE` on deploy
 and `forge install --upgrade` for each product on an existing site.
 
 ### What a real `forge deploy` catches that the offline check does not
@@ -263,7 +265,10 @@ Pure logic only — no Atlassian calls are faked.
   valid skill-name derivation (including non-Latin fallback), deterministic
   frontmatter, stripping the generator preamble so no duplicate frontmatter is
   adopted, CDATA safety when the text contains `]]>`, and refusing
-  `javascript:` links in the rendered body.
+  `javascript:` links in the rendered body. Also covers `panelPayload`
+  returning canonical `portableMarkdown` with the artifact.
+- `packages/atlassian-forge/src/lib/panel-view.test.ts` — panel state helpers:
+  three-step progression, source/receipt prefill values, and visible notices.
 - `packages/api/src/lib/atlassian-fit.test.ts` — FIT verification against a
   locally generated key set: wrong audience, wrong issuer, wrong app id,
   tampering, missing installation id, Isolated Cloud, and missing config.

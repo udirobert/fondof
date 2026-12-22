@@ -91,6 +91,21 @@ export function skillMarkdown(artifact: SkillArtifact): string {
 }
 
 /**
+ * Panel response shape. The portable SKILL.md is built by the same
+ * `skillMarkdown` function that feeds the published Confluence page, so the
+ * panel preview and copy action never drift from the real artifact.
+ */
+export function panelPayload(artifact: SkillArtifact | null): {
+  artifact: SkillArtifact | null;
+  portableMarkdown: string | null;
+} {
+  return {
+    artifact,
+    portableMarkdown: artifact ? skillMarkdown(artifact) : null,
+  };
+}
+
+/**
  * Wrap text in CDATA, splitting any `]]>` so the storage document stays valid.
  * Without this, a skill that documents CDATA itself would break the page.
  */
